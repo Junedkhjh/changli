@@ -10,4 +10,5 @@ for(let i=0,offset=0;offset<model.length;i++,offset+=size){const data=model.suba
 fs.writeFileSync(path.join(out,'assets','model-v190.json'),JSON.stringify({bytes:model.length,sha256:hash,parts}));
 fs.writeFileSync(path.join(out,'_headers'),'/assets/changli-v190-*.bin\n  Cache-Control: public, max-age=31536000, immutable\n');
 function check(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())check(p);else if(fs.statSync(p).size>25*1024*1024)throw Error('Cloudflare file limit: '+p);}}check(out);
+fs.writeFileSync(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/api/realm'],exclude:[]}));
 console.log(`GLB preserved byte-for-byte: ${parts.length} chunks, SHA256 ${hash}`);
