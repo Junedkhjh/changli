@@ -52,7 +52,7 @@ function next(){let task=queue.shift();if(!task){idle();return;}if(task.kind==='
   let dx=task.x-pos.x,dz=task.z-pos.z,len=Math.hypot(dx,dz);if(len<.03){next();return;}let rate=.8+Math.random()*.07,stop=chooseStop(meta,len,SCALE),stopLen=stop?.length||0;let speed=travelSpeed(meta.Walk_F,SCALE,rate);let a=play('Walk_F',{loop:true,rate});phase={kind:'walk',start:t,duration:Math.max(.08,(len-stopLen)/speed),fromX:pos.x,fromZ:pos.z,x:task.x,z:task.z,dx:dx/len,dz:dz/len,dist:len-stopLen,stop};mode='walk';return;}
  if(task.kind==='face'){let tr=turnTo(task.heading);queue.unshift(...tr);next();return;}
  if(task.kind==='sit'){let a=play('Sit_M_Start',{fade:.32});phase={kind:'sit',start:t,duration:a.duration,fromX:pos.x,fromZ:pos.z};mode='sit';return;}
- if(task.kind==='seated'){let a=play('Sit_Stand',{loop:true,fade:.25});phase={kind:'seated',start:t,duration:10+Math.random()*9};mode='seated';return;}
+ if(task.kind==='seated'){let a=play('Sit_Stand',{loop:true,fade:.25});phase={kind:'seated',start:t,duration:throneHold242?1000000:10+Math.random()*9};mode='seated';return;}
  if(task.kind==='rise'){let a=play('Sit_M_End',{fade:.25});phase={kind:'rise',start:t,duration:a.duration,fromX:pos.x,fromZ:pos.z};mode='rise';return;}
 }
 function route(x,z,endHeading=null){if(phase||!ready)return false;let dx=x-pos.x,dz=z-pos.z;if(Math.hypot(dx,dz)<.15)return false;let h=Math.atan2(dx,dz);queue=[...turnTo(h),{kind:'walk',x,z}];if(endHeading!==null)queue.push({kind:'face',heading:endHeading});next();return true;}
@@ -71,7 +71,153 @@ function authoredIdle(){let opts=['Stand1_Action01','Stand1_Action02','Stand1_Ac
 let chatWaiting220=false;
 let movement220='stay';
 
+
+// SWZ V2.4.2 DIRECT COMMAND ENGINE
+
+let command242=null;
+let throneHold242=false;
+
+function resetCommand242(){
+ command242=null;
+ throneHold242=false;
+}
+
+function understand242(text){
+
+ let x=String(text).toLowerCase()
+  .replace(/[,.!?।]/g,' ')
+  .replace(/\s+/g,' ')
+  .trim();
+
+ x=x.replace(/^(hey )?changli\s*/,'')
+    .replace(/^please\s+/,'')
+    .replace(/\s+please$/,'')
+    .trim();
+
+ if(/^(sit|sit down|sit on the throne|take a seat|baith jao|beth jao|beht jao|baitho|betho|throne par baith jao|throne pe beth jao|बैठ जाओ|बैठो)$/.test(x)){
+  return 'sit';
+ }
+
+ if(/^(come|come here|come closer|come forward|walk towards me|aage aao|aage ao|age aao|paas aao|mere paas aao|idhar aao|आगे आओ|पास आओ)$/.test(x)){
+  return 'come';
+ }
+
+ if(/^(stand|stand up|get up|khadi ho jao|khade ho jao|uth jao|उठ जाओ|खड़ी हो जाओ)$/.test(x)){
+  return 'stand';
+ }
+
+ if(/^(go back|move back|go to the center|piche jao|peeche jao|wapas jao|पीछे जाओ)$/.test(x)){
+  return 'back';
+ }
+
+ return null;
+}
+
+function executeCommand242(cmd){
+
+ command242=cmd;
+ movement220='stay';
+ speech=null;
+
+ stopVoice190();
+
+ director.queue=null;
+ director.active=null;
+ director.lastInput=director.t;
+ director.nextVoice=director.t+90;
+
+ const replies={
+  sit:'Very well. I shall take a seat.',
+  come:'Of course. I will come closer.',
+  stand:'Certainly.',
+  back:'I shall return to the center.'
+ };
+
+ say(replies[cmd],'input');
+
+ aiStatus200('Movement command accepted');
+}
+
+function processCommand242(){
+
+ if(!command242)return false;
+
+ const cmd=command242;
+
+ // Sitting command while already seated.
+ if(cmd==='sit'&&phase?.kind==='seated'){
+
+  throneHold242=true;
+  phase.duration=1000000;
+  command242=null;
+
+  return true;
+ }
+
+ // Rise naturally before moving.
+ if(cmd!=='sit'&&phase?.kind==='seated'){
+
+  throneHold242=false;
+
+  phase.duration=Math.min(
+   phase.duration,
+   t-phase.start+.9
+  );
+
+  return true;
+ }
+
+ // Finish native movement transitions.
+ if(phase)return true;
+
+ command242=null;
+
+ if(cmd==='sit'){
+
+  throneHold242=true;
+  chairVisit();
+
+ }else{
+
+  throneHold242=false;
+
+  if(cmd==='come'){
+
+   const angle=orbit240*Math.PI/2;
+
+   const x=Math.sin(angle)*1.35;
+   const z=2.25+Math.cos(angle)*1.35;
+
+   if(!route(x,z,angle)){
+    queue=[{
+     kind:'face',
+     heading:angle
+    }];
+    next();
+   }
+
+  }else if(cmd==='back'){
+
+   route(0,2.25,0);
+
+  }else if(cmd==='stand'){
+
+   idle();
+
+  }
+ }
+
+ return true;
+}
+
 function schedule(){
+
+ if(processCommand242())return;
+
+ if(throneHold242&&phase?.kind==='seated')
+  return;
+
+
   if(chatWaiting220||voiceBusy220())return;
 
   if(!phase&&!speech&&movement220!=='stay'){
@@ -102,8 +248,8 @@ function say(text,kind){if(!text)return;$('#subtitle').textContent=text;$('#subt
 function setVoice190(on){voice=!!on;if(!on){stopVoice190();speaking=false;}}
 let cinema=null;
 function overlay190(show,done=()=>{}){const el=$('#entry');el.hidden=false;if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.hidden=!show;done();return;}const a=el.animate(show?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],{duration:650,easing:'ease-in-out'});a.onfinish=()=>{if(!show)el.hidden=true;done();};}
-function enter190(){if(!ready||entered||cinema||!aiEnabled200())return;entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the golden sanctuary.','entry');}
-function exit190(){if(!entered||!ready||cinema)return;cancelChat200();cinema='exit-wait';$('#menu').disabled=true;$('#panel').hidden=true;closeView=false;$('#faceview').textContent='Face close-up';speech=null;say('Until our paths cross again.','exit');}
+function enter190(){if(!ready||entered||cinema||!aiEnabled200())return;resetCommand242();entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the golden sanctuary.','entry');}
+function exit190(){if(!entered||!ready||cinema)return;resetCommand242();cancelChat200();cinema='exit-wait';$('#menu').disabled=true;$('#panel').hidden=true;closeView=false;$('#faceview').textContent='Face close-up';speech=null;say('Until our paths cross again.','exit');}
 function cinemaStep190(){if(cinema==='entry'&&!phase){cinema=null;$('#menu').disabled=false;nextWorld=t+8;return;}
  if(cinema==='exit-wait'){if(phase?.kind==='seated')phase.duration=Math.min(phase.duration,t-phase.start+.6);if(phase)return;cinema='exit-walk';if(!route(0,-.45,Math.PI))finishExit190();return;}
  if(cinema==='exit-walk'&&!phase)finishExit190();}
@@ -170,6 +316,18 @@ $('#chat').onsubmit=async event=>{
 
   const text=$('#msg').value.trim();
   if(!text)return;
+
+  const cmd242=understand242(text);
+
+  if(cmd242){
+
+   $('#msg').value='';
+   $('#panel').hidden=true;
+
+   executeCommand242(cmd242);
+
+   return;
+  }
 
   $('#msg').value='';
   $('#panel').hidden=true;
