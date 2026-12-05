@@ -58,7 +58,7 @@ function next(){let task=queue.shift();if(!task){idle();return;}if(task.kind==='
 
 const throne243={
  approachZ:.74,
- seatZ:.15
+ seatZ:-.02
 };
 
 function safeWalk243(x,z){
@@ -82,12 +82,12 @@ function updateWorld(){if(!phase)return;let p=phase,u=Math.min(1,(t-p.start)/Mat
  else if(p.kind==='walk'){let d=p.dist*u;pos.x=p.fromX+p.dx*d;pos.z=p.fromZ+p.dz*d;if(u>=1){if(p.stop){let a=play(p.stop.name,{fade:.19});phase={kind:'stop',start:t,duration:a.duration,fromX:pos.x,fromZ:pos.z,x:p.x,z:p.z};mode='stop'}else{pos.x=p.x;pos.z=p.z;next()}}}
  else if(p.kind==='stop'){let v=rootInto(meta[current.name],u*p.duration,rootScratch),end=meta[current.name].root.at(-1)[3];let q=Math.abs(end)>.01?v[2]/end:ease(u);pos.x=p.fromX+(p.x-p.fromX)*q;pos.z=p.fromZ+(p.z-p.fromZ)*q;if(u>=1){pos.x=p.x;pos.z=p.z;next()}}
  else if(p.kind==='sit'){
-let q=ease(Math.max(0,Math.min(1,(u-.15)/.85)));
+let q=ease(Math.max(0,Math.min(1,(u-.05)/.95)));
 
 pos.x=p.fromX+(chair.x-p.fromX)*q;
 
 pos.z=p.fromZ+
- (chair.z+throne243.seatZ-p.fromZ)*q;
+ (((chair.z+throne243.seatZ))-p.fromZ)*q;
 if(u>=1)next()}
  else if(p.kind==='seated'){if(u>=1)next()}
  else if(p.kind==='rise'){let v=rootInto(meta[current.name],u*p.duration,rootScratch);let c=Math.cos(pos.h),sn=Math.sin(pos.h),x=(v[0]*c+v[2]*sn)*SCALE,z=(-v[0]*sn+v[2]*c)*SCALE;
