@@ -615,14 +615,14 @@ function ttube(points, r, matRef){
 }
 
 // ===== BASE PLATFORM =====
-tbox(1.42,0.08,1.36,0,0.04,0,dark);
-tbox(1.34,0.03,1.28,0,0.095,0,bronze);
-tbox(1.22,0.13,1.16,0,0.18,0,mat(0x5f8a88,{map:tealTex,roughness:.72}));
-tbox(1.28,0.035,1.22,0,0.255,0,mat(0xc49b62,{metalness:.58,roughness:.42}));
+tbox(1.42,0.08,.92,0,0.04,-.22,dark);
+tbox(1.34,0.03,.84,0,0.095,-.22,bronze);
+tbox(1.22,0.13,.76,0,0.18,-.22,mat(0x5f8a88,{map:tealTex,roughness:.72}));
+tbox(1.28,0.035,.80,0,0.255,-.22,mat(0xc49b62,{metalness:.58,roughness:.42}));
 
 // ===== SEAT CORE =====
-tbox(1.02,0.18,0.88,0,0.36,0.02,mat(0x35575a,{map:tealTex,roughness:.66}));
-tbox(1.10,0.04,0.95,0,0.47,0.02,mat(0xc79a63,{metalness:.55,roughness:.38}));
+tbox(1.02,.14,.50,0,.34,-.15,mat(0x35575a,{map:tealTex,roughness:.66}));
+tbox(1.10,.04,.68,0,.405,-.02,mat(0xc79a63,{metalness:.55,roughness:.38}));
 
 // seat cushion
 {
@@ -645,7 +645,7 @@ tbox(1.10,0.04,0.95,0,0.47,0.02,mat(0xc79a63,{metalness:.55,roughness:.38}));
     steps:1,
     curveSegments:18
   });
-  add(geo, mat(0xb8aa8d,{map:stoneTex,roughness:1}), THX, 0.47, THZ + 0.07, -PI/2, 0, 0);
+  add(geo, mat(0xb8aa8d,{map:stoneTex,roughness:1}), THX, 0.415, THZ + 0.07, -PI/2, 0, 0);
 }
 
 // ===== BACKREST SHIELD =====
@@ -762,7 +762,7 @@ ttube([[0,0.62,-0.56],[0,1.04,-0.56],[0,1.46,-0.56],[0,1.92,-0.56],[0,2.34,-0.56
 
 // ===== FRONT ORNAMENT ON BASE =====
 for(const s of [-1,1]){
-  ttube([[0,0.30,0.46],[0.13*s,0.35,0.46],[0.28*s,0.39,0.46],[0.42*s,0.34,0.46]],0.012,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+  ttube([[0,.29,.115],[.13*s,.33,.115],[.28*s,.36,.115],[.42*s,.32,.115]],0.012,mat(0xcaa46c,{metalness:.62,roughness:.35}));
 }
 
 

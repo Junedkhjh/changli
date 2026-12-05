@@ -55,15 +55,54 @@ function next(){let task=queue.shift();if(!task){idle();return;}if(task.kind==='
  if(task.kind==='seated'){let a=play('Sit_Stand',{loop:true,fade:.25});phase={kind:'seated',start:t,duration:throneHold242?1000000:10+Math.random()*9};mode='seated';return;}
  if(task.kind==='rise'){let a=play('Sit_M_End',{fade:.25});phase={kind:'rise',start:t,duration:a.duration,fromX:pos.x,fromZ:pos.z};mode='rise';return;}
 }
-function route(x,z,endHeading=null){if(phase||!ready)return false;let dx=x-pos.x,dz=z-pos.z;if(Math.hypot(dx,dz)<.15)return false;let h=Math.atan2(dx,dz);queue=[...turnTo(h),{kind:'walk',x,z}];if(endHeading!==null)queue.push({kind:'face',heading:endHeading});next();return true;}
-function chairVisit(){if(phase)return;let x=chair.x+.07525*SCALE,z=chair.z+.437*SCALE,dx=x-pos.x,dz=z-pos.z,h=Math.atan2(dx,dz);if(Math.hypot(dx,dz)<.13){queue=[{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];}else queue=[...turnTo(h),{kind:'walk',x,z},{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];next();}
+
+const throne243={
+ approachZ:.74,
+ seatZ:.15
+};
+
+function safeWalk243(x,z){
+ return {
+  x:Math.max(-3.2,Math.min(3.2,x)),
+  z:Math.max(
+   chair.z+throne243.approachZ,
+   Math.min(5.0,z)
+  )
+ };
+}
+
+function route(x,z,endHeading=null){
+ const safe=safeWalk243(x,z);
+ x=safe.x;
+ z=safe.z;
+if(phase||!ready)return false;let dx=x-pos.x,dz=z-pos.z;if(Math.hypot(dx,dz)<.15)return false;let h=Math.atan2(dx,dz);queue=[...turnTo(h),{kind:'walk',x,z}];if(endHeading!==null)queue.push({kind:'face',heading:endHeading});next();return true;}
+function chairVisit(){if(phase)return;let x=chair.x,z=chair.z+throne243.approachZ,dx=x-pos.x,dz=z-pos.z,h=Math.atan2(dx,dz);if(Math.hypot(dx,dz)<.13){queue=[{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];}else queue=[...turnTo(h),{kind:'walk',x,z},{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];next();}
 const rootScratch=new Float64Array(4);
 function updateWorld(){if(!phase)return;let p=phase,u=Math.min(1,(t-p.start)/Math.max(.001,p.duration));if(p.kind==='turn'){let curve=rootInto(meta[current.name],u*p.duration,rootScratch)[3],end=meta[current.name].root.at(-1)[4];pos.h=p.h+p.delta*(Math.abs(end)>.01?curve/end:ease(u));if(u>=1){pos.h=p.h+p.delta;next()}}
  else if(p.kind==='walk'){let d=p.dist*u;pos.x=p.fromX+p.dx*d;pos.z=p.fromZ+p.dz*d;if(u>=1){if(p.stop){let a=play(p.stop.name,{fade:.19});phase={kind:'stop',start:t,duration:a.duration,fromX:pos.x,fromZ:pos.z,x:p.x,z:p.z};mode='stop'}else{pos.x=p.x;pos.z=p.z;next()}}}
  else if(p.kind==='stop'){let v=rootInto(meta[current.name],u*p.duration,rootScratch),end=meta[current.name].root.at(-1)[3];let q=Math.abs(end)>.01?v[2]/end:ease(u);pos.x=p.fromX+(p.x-p.fromX)*q;pos.z=p.fromZ+(p.z-p.fromZ)*q;if(u>=1){pos.x=p.x;pos.z=p.z;next()}}
- else if(p.kind==='sit'){let q=ease((t-p.start)/.32);pos.x=p.fromX+(chair.x-p.fromX)*q;pos.z=p.fromZ+(chair.z-p.fromZ)*q;if(u>=1)next()}
+ else if(p.kind==='sit'){
+let q=ease(Math.max(0,Math.min(1,(u-.15)/.85)));
+
+pos.x=p.fromX+(chair.x-p.fromX)*q;
+
+pos.z=p.fromZ+
+ (chair.z+throne243.seatZ-p.fromZ)*q;
+if(u>=1)next()}
  else if(p.kind==='seated'){if(u>=1)next()}
- else if(p.kind==='rise'){let v=rootInto(meta[current.name],u*p.duration,rootScratch);let c=Math.cos(pos.h),sn=Math.sin(pos.h),x=(v[0]*c+v[2]*sn)*SCALE,z=(-v[0]*sn+v[2]*c)*SCALE;pos.x=p.fromX+x;pos.z=p.fromZ+z;if(u>=1)next()}
+ else if(p.kind==='rise'){let v=rootInto(meta[current.name],u*p.duration,rootScratch);let c=Math.cos(pos.h),sn=Math.sin(pos.h),x=(v[0]*c+v[2]*sn)*SCALE,z=(-v[0]*sn+v[2]*c)*SCALE;
+pos.x=p.fromX+x;
+
+const target=chair.z+throne243.approachZ;
+const correction=target-p.fromZ-.4*SCALE;
+
+pos.z=p.fromZ+z+correction*ease(u);
+
+if(u>=1){
+ pos.z=target;
+ next();
+}
+}
  else if(p.kind==='clip'){if(u>=1){manual=false;idle()}}}
 const rand=(a,b)=>a+Math.random()*(b-a);let lastIdle=[],recentPlaces=[],nextLook=2;
 function authoredIdle(){let opts=['Stand1_Action01','Stand1_Action02','Stand1_Action03','Ui_Nature_Loop'].filter(x=>!lastIdle.includes(x));let name=opts[Math.floor(Math.random()*opts.length)]||'Stand1_Action01';lastIdle.push(name);if(lastIdle.length>2)lastIdle.shift();let a=play(name,{fade:.35});phase={kind:'clip',start:t,duration:a.duration};mode='authored idle';}
