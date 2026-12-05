@@ -29,23 +29,48 @@ export async function onRequestPost({request,env}){
    const history=Array.isArray(d.history)?d.history.slice(-6).filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').map(m=>({role:m.role,content:m.content.slice(0,450)})):[];
    const messages=[{role:'system',content:SYSTEM+(hindi?' Reply in Hindi Devanagari.':' Reply in English.')+' Optional broad interests: '+(p.enabled?p.topics.join(', '):'none')+'.'},...history,{role:'user',content:d.text.trim()}];
    const r=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages,max_completion_tokens:512,temperature:.6});
-   const raw=r?.response??
-       r?.choices?.[0]?.message?.content;
 
-   if(typeof raw!=='string'||!raw.trim())
-     return json({error:'AI returned no answer'},502);
+   const raw = r?.response ??
+     r?.choices?.[0]?.message?.content;
 
-   let result;
+   let result = null;
 
-   try {
-     result=JSON.parse(
-       raw.trim()
-          .replace(/^```(?:json)?\\s*/i,'')
-          .replace(/\\s*```$/,'')
-     );
-   } catch {
+   if(raw && typeof raw === 'object'){
+     result = raw;
+   }else if(typeof raw === 'string'){
+     const clean = raw.trim()
+       .replace(/^```(?:json)?\s*/i,'')
+       .replace(/\s*```$/,'');
+
+     try{
+       result = JSON.parse(clean);
+     }catch{
+       const first = clean.indexOf('{');
+       const last = clean.lastIndexOf('}');
+
+       if(first >= 0 && last > first){
+         try{
+           result = JSON.parse(
+             clean.slice(first,last+1)
+           );
+         }catch{}
+       }
+
+       if(!result && clean &&
+          !/[{}<>`]/.test(clean)){
+         result = {
+           reply:clean,
+           mood:'calm',
+           gesture:'listen',
+           movement:'stay'
+         };
+       }
+     }
+   }
+
+   if(!result){
      return json({
-       error:'Invalid character response. Please retry.'
+       error:'AI response format invalid'
      },502);
    }
 

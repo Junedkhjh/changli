@@ -5,7 +5,9 @@ export const currentTopic210=()=>topics.length?topics[Math.floor(Math.random()*t
 export function aiStatus200(s){$('#aistatus').textContent=s;}
 function authStatus(s){$('#authstatus').textContent=s;}
 function updateUI(){const ok=aiEnabled200();$('#authform').hidden=ok;$('#enter').disabled=!ok;$('#enter').hidden=!ok;$('#accountlabel').textContent=ok?'Signed in':'Sign in required';$('#entrylogout').hidden=!ok;}
-export async function requestAI200(payload,signal){if(!client)throw Error('Login not ready');const {data,error}=await client.auth.getSession();if(error||!data.session)throw Error('Sign in first');const r=await fetch('./api/realm',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(payload),signal,cache:'no-store'});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error||'Service error');}return r;}
+export async function requestAI200(payload,signal){if(!client)throw Error('Login not ready');const {data,error}=await client.auth.getSession();if(error||!data.session)throw Error('Sign in first');const r=await fetch('./api/realm',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(payload),signal,cache:'no-store'});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(
+ (e.error||'Service error')+' (HTTP '+r.status+')'
+);}return r;}
 export function cancelChat200(){generation++;pending?.abort();pending=null;history=[];const b=$('#chat button');if(b)b.disabled=false;}
 async function memoryLoad(){try{const r=await requestAI200({type:'profile'});const p=await r.json();topics=p.topics||[];opted=!!p.enabled;$('#memoryopt').checked=opted;$('#memorytopics').textContent=topics.join(', ')||'No saved interests';}catch(e){aiStatus200(e.message);}}
 async function memoryWrite(clear=false){try{const r=await requestAI200({type:'memory',enabled:$('#memoryopt').checked,clear});const p=await r.json();opted=p.enabled;topics=p.topics||[];$('#memorytopics').textContent=topics.join(', ')||'No saved interests';}catch(e){$('#memoryopt').checked=opted;aiStatus200(e.message);}}

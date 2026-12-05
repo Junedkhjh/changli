@@ -169,7 +169,10 @@ $('#chat').onsubmit=async event=>{
       return;
 
     if(!result){
-      notice('Unable to reply. Please try again.');
+      notice(
+ $('#aistatus').textContent ||
+ 'Unable to reply. Please try again.'
+);
       return;
     }
 
