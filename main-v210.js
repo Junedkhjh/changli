@@ -12,7 +12,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v180.js';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene);if(typeof env!=='function'||typeof env.setDetail!=='function'||typeof env.setClock!=='function')throw new Error('Environment module mismatch — extract the full V1.8 package');
@@ -20,8 +20,16 @@ const shadowCanvas=document.createElement('canvas');shadowCanvas.width=128;shado
 const SCALE=1.12, chair={x:-.72,z:-.75};let model=null,mixer=null,clips={},meta={},current=null,mode='loading',ready=false,entered=false,voice=false,speaking=false,serial=0,t=0,phase=null,queue=[],pos={x:0,z:2.25,h:0},nextWorld=8,speech=null,act=null,actionStart=0,actionEnd=0,manual=false,sceneTime=0,subtitleTimer=0,voiceEpoch=0,faceMeshes=[],head=null,face={},look={x:0,y:0,tx:0,ty:0,until:0},blinkAt=2,blinkStart=-100,blinkDuration=.18,quality='ultrafixed',ratio=1;
 const budget=new MobileBudget();let shadowAt=-100;const isUltra=()=>quality==='ultra'||quality==='ultrafixed';
 let closeView=false,wide=false,landscapeRequested=false,layoutFov=42,frameTarget=new T.Vector3(0,1.15,0),viewPos=new T.Vector3(0,1.28,4.55),targetFov=42;
+let orbit240=0;
 function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portrait, widen enough for side travel; landscape fits a whole terrace
- targetFov=aspect>=1? (wide?50:42):Math.min(54,Math.max(42,2*Math.atan(.36/aspect)*180/Math.PI));if(wide)targetFov=Math.min(72,targetFov+12);viewPos.set(0,wide?1.55:1.28,wide?5.5:4.55);frameTarget.set(0,wide?1.05:1.15,0);}
+ targetFov=aspect>=1? (wide?50:42):Math.min(54,Math.max(42,2*Math.atan(.36/aspect)*180/Math.PI));if(wide)targetFov=Math.min(72,targetFov+12);const angle240=orbit240*Math.PI/2;
+    const radius240=wide?5.8:4.0;
+    viewPos.set(
+      Math.sin(angle240)*radius240,
+      wide?2.65:1.60,
+      2.25+Math.cos(angle240)*radius240
+    );
+    frameTarget.set(0,wide?.92:1.10,2.25);}
 function resize(){if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
 function qualityCap(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1300000:q==='low'?480000:1100000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?1.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
@@ -92,7 +100,7 @@ function say(text,kind){if(!text)return;$('#subtitle').textContent=text;$('#subt
 function setVoice190(on){voice=!!on;if(!on){stopVoice190();speaking=false;}}
 let cinema=null;
 function overlay190(show,done=()=>{}){const el=$('#entry');el.hidden=false;if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.hidden=!show;done();return;}const a=el.animate(show?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],{duration:650,easing:'ease-in-out'});a.onfinish=()=>{if(!show)el.hidden=true;done();};}
-function enter190(){if(!ready||entered||cinema||!aiEnabled200())return;entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the lakeside retreat.','entry');}
+function enter190(){if(!ready||entered||cinema||!aiEnabled200())return;entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the golden sanctuary.','entry');}
 function exit190(){if(!entered||!ready||cinema)return;cancelChat200();cinema='exit-wait';$('#menu').disabled=true;$('#panel').hidden=true;closeView=false;$('#faceview').textContent='Face close-up';speech=null;say('Until our paths cross again.','exit');}
 function cinemaStep190(){if(cinema==='entry'&&!phase){cinema=null;$('#menu').disabled=false;nextWorld=t+8;return;}
  if(cinema==='exit-wait'){if(phase?.kind==='seated')phase.duration=Math.min(phase.duration,t-phase.start+.6);if(phase)return;cinema='exit-walk';if(!route(0,-.45,Math.PI))finishExit190();return;}
@@ -136,6 +144,18 @@ async function load(){let id=++serial;ready=false;$('#loading').hidden=false;$('
  }if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!m)continue;if(m.map){m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.map.minFilter=T.LinearMipmapLinearFilter;}if(m.normalMap)m.normalMap.anisotropy=2;if(m.name==='Face'){m.roughness=.66;m.emissive.setRGB(.012,.008,.006);m.emissiveMap=m.map;}else if(m.name==='Eye'){m.roughness=.24;m.emissive.setRGB(.022,.017,.010);m.emissiveMap=m.map;}else if(['Bangs','Hair'].includes(m.name)){m.roughness=.48;}else{m.roughness=.65;}applyFaceRender(m);m.needsUpdate=true;}}if(o.morphTargetDictionary){faceMeshes.push(o);for(const [name,index] of Object.entries(o.morphTargetDictionary))faceBindings.push({name,index,values:o.morphTargetInfluences});}if(o.name==='Bip001Head')head=o;});bodyPerformance230=
  new BodyPerformance230(T,model,base);
  mixer=new T.AnimationMixer(model);clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a]));if(!clips.Stand1||!clips.Walk_F||!clips.Stand1_Turn_L90D)throw Error('Required animation clips missing');pos={x:0,z:2.25,h:0};base.position.set(pos.x,0,pos.z);shadow.position.set(pos.x,.014,pos.z);ready=true;base.visible=false;shadow.visible=false;idle();$('#loading').hidden=true;$('#reloadmodel').hidden=true;$('#entry').hidden=false;$('#riginfo').textContent=`V2.1 · Fixed mobile / autonomous NPC · ${gltf.animations.length} authored clips · ${faceMeshes.length} facial mesh groups. Original character: Kuro Games · unofficial project.`;}catch(e){console.error(e);ready=false;$('#loadtext').textContent='Could not prepare character: '+e.message;$('#reloadmodel').hidden=false;}}
+
+$('#worldangle240').onclick=()=>{
+ orbit240=(orbit240+1)%4;
+ closeView=false;
+ wide=true;
+ $('#faceview').textContent='Face close-up';
+ $('#view').textContent='Normal view';
+ $('#worldangle240').textContent=
+  'World angle · '+orbit240*90+'°';
+ layout();
+ $('#panel').hidden=true;
+};
 initVoice190();initAI200();env.setClock('auto');director.proactive=true;$('#stopspeech').onclick=()=>{stopVoice190();speaking=false;speech=null;};$('#reloadmodel').onclick=()=>location.reload();$('#enter').onclick=enter190;$('#exit').onclick=exit190;$('#menu').onclick=()=>{const p=$('#panel');p.hidden=!p.hidden;if(!p.hidden)p.scrollTop=0;};$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('Fullscreen is not available in this browser.')}};$('#rotate').onclick=rotateMode;$('#view').onclick=()=>{closeView=false;$('#faceview').textContent='Face close-up';wide=!wide;$('#view').textContent=wide?'Normal view':'Expanded view';layout()};$('#faceview').onclick=()=>{closeView=!closeView;$('#faceview').textContent=closeView?'Exit close-up':'Face close-up';$('#panel').hidden=true;};
 
 $('#chat').onsubmit=async event=>{
