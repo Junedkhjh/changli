@@ -588,45 +588,185 @@ export function courtyard(scene){
   ],.058,bronze);
  }
 
- // CALIBRATED CHAIR
+ 
+// IMPERIAL THRONE V2.4.1
 
- const chair=new T.Group();
+const THX = 0, THZ = -1.65;
 
- chair.position.set(-.72,0,-.75);
- chair.scale.y=.78;
- G.add(chair);
+function tbox(w,h,d,x,y,z,m){
+  box(w,h,d,THX + x, y, THZ + z, m);
+}
 
- function ch(w,h,d,x,y,z,m=dark){
+function tpanel(shape, matRef, x, y, z, depth=0.04, bevel=0.008, rx=0, ry=0, rz=0){
+  const geo = new T.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelSegments: 2,
+    steps: 1,
+    curveSegments: 20
+  });
+  add(geo, matRef, THX + x, y, THZ + z, rx, ry, rz);
+}
 
-  const o=new T.Mesh(
-   new T.BoxGeometry(w,h,d),m
-  );
+function ttube(points, r, matRef){
+  tube(points.map(p => [THX + p[0], p[1], THZ + p[2]]), r, matRef);
+}
 
-  o.position.set(x,y,z);
-  o.castShadow=true;
-  o.receiveShadow=true;
-  chair.add(o);
- }
+// ===== BASE PLATFORM =====
+tbox(1.42,0.08,1.36,0,0.04,0,dark);
+tbox(1.34,0.03,1.28,0,0.095,0,bronze);
+tbox(1.22,0.13,1.16,0,0.18,0,mat(0x5f8a88,{map:tealTex,roughness:.72}));
+tbox(1.28,0.035,1.22,0,0.255,0,mat(0xc49b62,{metalness:.58,roughness:.42}));
 
- for(let x of [-.30,.30]){
-  for(let z of [-.27,.27]){
-   ch(.075,.54,.075,x,.27,z,bronze);
+// ===== SEAT CORE =====
+tbox(1.02,0.18,0.88,0,0.36,0.02,mat(0x35575a,{map:tealTex,roughness:.66}));
+tbox(1.10,0.04,0.95,0,0.47,0.02,mat(0xc79a63,{metalness:.55,roughness:.38}));
+
+// seat cushion
+{
+  const seat = new T.Shape();
+  seat.moveTo(-0.39,-0.28);
+  seat.lineTo(0.39,-0.28);
+  seat.quadraticCurveTo(0.44,-0.28,0.44,-0.22);
+  seat.lineTo(0.44,0.22);
+  seat.quadraticCurveTo(0.44,0.29,0.37,0.29);
+  seat.lineTo(-0.37,0.29);
+  seat.quadraticCurveTo(-0.44,0.29,-0.44,0.22);
+  seat.lineTo(-0.44,-0.22);
+  seat.quadraticCurveTo(-0.44,-0.28,-0.39,-0.28);
+  const geo = new T.ExtrudeGeometry(seat,{
+    depth:0.08,
+    bevelEnabled:true,
+    bevelSize:0.012,
+    bevelThickness:0.012,
+    bevelSegments:3,
+    steps:1,
+    curveSegments:18
+  });
+  add(geo, mat(0xb8aa8d,{map:stoneTex,roughness:1}), THX, 0.47, THZ + 0.07, -PI/2, 0, 0);
+}
+
+// ===== BACKREST SHIELD =====
+{
+  const shield = new T.Shape();
+  shield.moveTo(-0.42,0.34);
+  shield.bezierCurveTo(-0.56,0.84,-0.55,1.24,-0.56,1.74);
+  shield.bezierCurveTo(-0.58,2.03,-0.38,2.22,-0.17,2.36);
+  shield.quadraticCurveTo(-0.05,2.45,0,2.56);
+  shield.quadraticCurveTo(0.05,2.45,0.17,2.36);
+  shield.bezierCurveTo(0.38,2.22,0.58,2.03,0.56,1.74);
+  shield.bezierCurveTo(0.55,1.24,0.56,0.84,0.42,0.34);
+  shield.closePath();
+
+  tpanel(shield, mat(0x35575a,{map:tealTex,roughness:.68}), 0, 0.23, -0.52, 0.18, 0.02);
+  tpanel(shield, mat(0x88a39e,{map:tealTex,roughness:.56}), 0, 0.24, -0.34, 0.04, 0.01);
+
+  const pts = shield.getPoints(40);
+  ttube(pts.map(p => [p.x, p.y + 0.23, -0.33]), 0.025, mat(0xcaa46c,{metalness:.62,roughness:.35}));
+  ttube(pts.map(p => [p.x, p.y + 0.23, -0.53]), 0.014, bronze);
+}
+
+// ===== EYE EMBLEM =====
+{
+  const eye = new T.Shape();
+  eye.moveTo(-0.28,0);
+  eye.quadraticCurveTo(0,0.19,0.28,0);
+  eye.quadraticCurveTo(0,-0.19,-0.28,0);
+  tpanel(eye, mat(0x6e4b34,{metalness:.22,roughness:.8}), 0, 2.09, -0.30, 0.03, 0.005);
+
+  const iris = new T.Shape();
+  iris.absellipse(0,0,0.065,0.065,0,Math.PI*2,false,0);
+  tpanel(iris, mat(0xd7b171,{metalness:.7,roughness:.28}), 0, 2.09, -0.265, 0.018, 0.003);
+
+  ttube([[-0.28,2.09,-0.245],[0,2.18,-0.245],[0.28,2.09,-0.245]],0.012,mat(0xd7b171,{metalness:.7,roughness:.28}));
+  ttube([[-0.28,2.09,-0.245],[0,2.00,-0.245],[0.28,2.09,-0.245]],0.012,mat(0xd7b171,{metalness:.7,roughness:.28}));
+}
+
+// ===== FRONT RELIEF LINES =====
+for(const s of [-1,1]){
+  ttube([[0,0.78,-0.25],[0.12*s,0.98,-0.23],[0.26*s,1.18,-0.22],[0.40*s,1.20,-0.22]],0.014,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+  ttube([[0,1.08,-0.25],[0.13*s,1.34,-0.23],[0.31*s,1.52,-0.22],[0.44*s,1.73,-0.22]],0.014,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+  ttube([[0,1.46,-0.25],[0.11*s,1.66,-0.23],[0.24*s,1.86,-0.22],[0.39*s,2.02,-0.22]],0.012,bronze);
+}
+
+// ===== TOP SPIRES =====
+for(let i=-2;i<=2;i++){
+  const h = i===0 ? 0.52 : (Math.abs(i)===1 ? 0.36 : 0.24);
+  add(new T.ConeGeometry(0.042,h,5), mat(0xcaa46c,{metalness:.62,roughness:.35}), THX + i*0.16, 2.58 + h/2 - Math.abs(i)*0.06, THZ - 0.37);
+}
+
+// ===== SIDE SUPPORTS / ARMRESTS =====
+for(const s of [-1,1]){
+  ttube([[0.52*s,0.25,0.34],[0.50*s,0.44,0.28],[0.48*s,0.63,0.16],[0.48*s,0.73,-0.22]],0.09,mat(0x6f948e,{map:tealTex,roughness:.7}));
+  ttube([[0.52*s,0.25,0.34],[0.50*s,0.44,0.28],[0.48*s,0.63,0.16],[0.48*s,0.73,-0.22]],0.02,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+
+  tbox(0.23,0.07,0.70,0.48*s,0.74,-0.03,dark);
+  tbox(0.24,0.03,0.73,0.48*s,0.79,-0.03,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+
+  tbox(0.10,0.38,0.72,0.54*s,0.42,-0.02,mat(0x744a39,{metalness:.2,roughness:.85}));
+
+  for(let i=0;i<3;i++){
+    const z = -0.24 + i*0.23;
+    ttube([
+      [0.58*s,0.31,z],
+      [0.64*s,0.38,z+0.05],
+      [0.62*s,0.49,z+0.08],
+      [0.56*s,0.56,z+0.01]
+    ],0.01,mat(0xcaa46c,{metalness:.62,roughness:.35}));
   }
+}
 
-  ch(.075,.67,.075,x,.91,-.28);
-  ch(.075,.24,.075,x,.73,.24);
-  ch(.10,.08,.68,x,.87,0,gold);
- }
+// ===== FEATHER WINGS =====
+function feather(side,x,y,len,bend,z){
+  const f = new T.Shape();
+  f.moveTo(side*x,y);
+  f.bezierCurveTo(side*(x+0.12),y+0.03,side*(x+bend),y+len*0.48,side*(x+bend),y+len);
+  f.bezierCurveTo(side*(x+bend-0.10),y+len*0.65,side*(x+0.03),y+len*0.36,side*x,y);
+  f.closePath();
+  tpanel(f, mat(0xc8a16a,{metalness:.58,roughness:.38}), 0, 0, z, 0.028, 0.008);
+  ttube([
+    [side*x,y,z+0.03],
+    [side*(x+bend*0.45),y+len*0.38,z+0.03],
+    [side*(x+bend*0.80),y+len*0.72,z+0.03],
+    [side*(x+bend),y+len,z+0.03]
+  ],0.007,bronze);
+}
 
- ch(.75,.10,.68,0,.55,0);
- ch(.69,.06,.60,0,.62,.01,red);
- ch(.70,.08,.10,0,1.24,-.28,gold);
+for(const s of [-1,1]){
+  for(let i=0;i<5;i++){
+    feather(s,0.44+i*0.02,1.26+i*0.07,0.46+i*0.10,0.20+i*0.06,-0.39-i*0.01);
+  }
+  for(let i=0;i<5;i++){
+    feather(s,0.44+i*0.02,0.42+i*0.06,0.33+i*0.08,0.22+i*0.05,-0.05-i*0.014);
+  }
+}
 
- for(let i=-2;i<=2;i++){
-  ch(.065,.47,.065,i*.12,.98,-.28);
- }
+// ===== REAR FILIGREE =====
+for(const s of [-1,1]){
+  for(let i=0;i<7;i++){
+    const y = 0.72 + i*0.22;
+    ttube([
+      [0,y,-0.56],
+      [0.10*s,y+0.08,-0.56],
+      [0.24*s,y+0.17,-0.56],
+      [0.36*s,y+0.31,-0.56],
+      [0.20*s,y+0.36,-0.56],
+      [0.08*s,y+0.20,-0.56],
+      [0,y+0.10,-0.56]
+    ],0.007,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+  }
+}
+ttube([[0,0.62,-0.56],[0,1.04,-0.56],[0,1.46,-0.56],[0,1.92,-0.56],[0,2.34,-0.56]],0.012,mat(0xcaa46c,{metalness:.62,roughness:.35}));
 
- // MERGE STATIC GEOMETRY
+// ===== FRONT ORNAMENT ON BASE =====
+for(const s of [-1,1]){
+  ttube([[0,0.30,0.46],[0.13*s,0.35,0.46],[0.28*s,0.39,0.46],[0.42*s,0.34,0.46]],0.012,mat(0xcaa46c,{metalness:.62,roughness:.35}));
+}
+
+
+// MERGE STATIC GEOMETRY
 
  for(const [m,list] of batches){
 
