@@ -1,0 +1,10 @@
+# V1.7 — Clear Water / gaze and performance patch
+Extract the full ZIP in a separate directory and run `python -m http.server 8089 --bind 127.0.0.1`. Open http://127.0.0.1:8089/?v=170. Internet for Three.js CDN is required.
+
+- Eye morphs are vertex offsets, not true eyeball rotation. Lateral offsets in the asset reach ~13 mm. V1.7 bounds lateral influence at 0.11 and vertical at 0.075/0.055, normalizes diagonals, prevents opposing influences and attenuates them during blinks. Touch aims relative to the head projected on the canvas, not its center. Head motion provides most tracking. Original face, skeleton, morph and animation data are unchanged. Visual confirmation on Android is still needed.
+- Water uses two animated normal samples, Fresnel reflectance, sun and moon highlights, shore tint and real cached planar reflection in Ultra++ modes. It is not a full volumetric/refraction/path-traced shader.
+- Reflection is scheduled at 24/18/15/12/10 Hz (subject to frame quantization and camera motion), keeping the texture and its original projection matrix together. Shadow map updates are scheduled at 30/24/20/16/12 Hz in Ultra modes. Fast changes of camera can trigger reflection refresh. Normal surface waves and animation continue per frame.
+- Ultra++ optimized preserves geometry, material maps, reflection feature, 2048 shadow size (hardware permitting) and vegetation. If sustained FPS is low it can reduce internal render scale to 90/80/70% of the previous cap, then gradually recover. Ultra++ fixed resolution keeps that cap and still adapts reflection/shadow frequency. No guaranteed FPS or crystal-clear full resolution on every GPU.
+- Added batched architectural trim and courtyard border details without new material batches. The sky uses a second cloud texture sample instead of expensive procedural fractal noise.
+- Tests: gaze and quality budget simulation, JS syntax, previous 50 dialogue tests and GLB integrity. Live WebGL / Android FPS and shader output not verified (CDN DNS unavailable in build environment).
+- Original character belongs to Kuro Games; public redistribution permission must be checked before publishing.
