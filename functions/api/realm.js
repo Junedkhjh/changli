@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}){
       if(typeof data.text!=='string'||!data.text.trim()||data.text.length>250)return json({error:'Message must be 1–250 characters'},400);
       const history=Array.isArray(data.history)?data.history.slice(-6).filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').map(m=>({role:m.role,content:m.content.slice(0,450)})):[];
       const language=data.language==='hinglish'?'Hindi in Roman script (Hinglish)':'English';
-      const result=await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fp8',{messages:[{role:'system',content:SYSTEM+' Reply in '+language+'.'},...history,{role:'user',content:data.text.trim()}],max_tokens:160,temperature:.6});
+      const result=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'system',content:SYSTEM+' Reply in '+language+'.'},...history,{role:'user',content:data.text.trim()}],max_completion_tokens:512,temperature:.6});
       const reply=result?.response??result?.choices?.[0]?.message?.content;if(typeof reply!=='string'||!reply.trim())return json({error:'No AI reply'},502);
       return json({reply:reply.trim().slice(0,450)});
     }
