@@ -2,9 +2,222 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#141622;color:#f9e8d8;font:14px system-ui,sans-serif}#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}button,input,select{font:inherit;color:inherit}button,label{cursor:pointer}button{border:1px solid #c1a18c60;background:#211b28df;border-radius:12px;padding:9px 13px}#menu{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));z-index:3;background:#16121c7a;border:1px solid #f8d5b83b;width:37px;height:37px;padding:0;font-size:20px;opacity:.68}#menu:hover,#menu:focus{opacity:1}#panel{position:fixed;right:12px;top:58px;width:min(320px,calc(100vw - 24px));padding:16px;background:#19151fee;border:1px solid #c4a28a55;border-radius:16px;z-index:4;box-shadow:0 8px 40px #0007}#panel[hidden],#loading[hidden],#entry[hidden],#subtitle[hidden]{display:none}#panel{max-height:calc(100dvh - 74px);overflow-y:auto}#panel h2{font-size:15px;margin:0 0 12px;letter-spacing:.1em}#panel p{color:#c3b5bb;font-size:12px;line-height:1.5}#panel .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#panel select,#msg{background:#29222f;border:1px solid #66535c;border-radius:8px;padding:8px;min-width:0}#file{display:none}#chat{display:flex;gap:6px}#msg{flex:1;width:100%}#subtitle{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#17121bd9;padding:12px 18px;border-radius:12px;max-width:90%;width:max-content;text-align:center;line-height:1.5;pointer-events:none}#loading,#entry{position:fixed;inset:0;display:grid;place-items:center;z-index:8;background:radial-gradient(ellipse at 48% 45%,#593b48,#171723 72%);text-align:center;padding:24px}#entry{background:linear-gradient(110deg,#14121dec,#37232b9c);transition:opacity .65s}#entry h1{font:normal clamp(37px,9vw,72px) Georgia,serif;letter-spacing:.14em;margin:10px 0}#entry p{color:#dec4b8}#entry button{background:#e5b28c;color:#291a24;padding:12px 28px}#loading b{display:block;font:28px Georgia,serif;letter-spacing:.07em;margin-bottom:12px}#loading p{max-width:340px;color:#deccca;line-height:1.5}.fine{font-size:11px;color:#cbb7b5;letter-spacing:.12em}#fps{position:fixed;left:12px;top:12px;font-size:11px;color:#fff;background:#1119;padding:5px 9px;border-radius:8px}#fps[hidden]{display:none}
 
 #brand{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:14px;pointer-events:none;font:600 14px Georgia,serif;letter-spacing:.25em;color:#f4d8a6;text-shadow:0 1px 6px #000;opacity:.70;z-index:2}#brand small{display:block;font:9px system-ui;letter-spacing:.15em;margin-top:3px}#brand[hidden]{display:none}@media (prefers-reduced-motion:no-preference){#brand{animation:brandGlow 8s ease-in-out infinite}}@keyframes brandGlow{0%,100%{opacity:.48;transform:translateY(0)}50%{opacity:.85;transform:translateY(-2px);text-shadow:0 1px 6px #000}}#panel{overscroll-behavior:contain;max-height:calc(100vh - 74px);max-height:calc(100dvh - 74px)}@media (orientation:landscape) and (max-height:480px){#panel{top:54px;padding:10px;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px)}#panel .row{margin:5px 0}#panel button,#panel select{padding:7px 10px}}
-#aicode{background:#29222f;border:1px solid #66535c;border-radius:8px;padding:8px;width:100%;min-width:0}#aistatus{overflow-wrap:anywhere}#authform{display:grid;gap:10px;width:min(340px,82vw);margin:auto}#authform[hidden],#enter[hidden],#entrylogout[hidden]{display:none}#authform input{background:#29222f;border:1px solid #66535c;border-radius:9px;padding:12px;width:100%}#authform .row{display:flex;gap:8px;justify-content:center}#authstatus{max-width:340px;overflow-wrap:anywhere;margin:10px auto}#fps{z-index:7;pointer-events:none;font-variant-numeric:tabular-nums}#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 53%,rgba(15,12,24,.17) 100%)}#panel details{font-size:12px} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.4/lib/three-vrm.module.min.js"}}</script></head><body><main id="stage"></main><button id="menu" aria-label="Settings">⋯</button><section id="panel" hidden><h2>SWZ / CHANGLI</h2><div class="row"><button id="full">Fullscreen</button><button id="rotate">Rotate · landscape</button><button id="view">Expanded view</button><button id="faceview">Face close-up</button></div><div class="row"><button id="exit">Leave realm</button></div><div class="row"><button id="aiclear" type="button">Clear chat</button></div><div class="row"><select id="ailang" aria-label="AI language"><option value="english">English</option><option value="hindi">Hindi</option></select></div><p id="aistatus" role="status">Sign in to use online AI.</p><p>Messages and speech text are processed by online AI providers. Do not enter personal or confidential information. Synthetic voice, not official game audio.</p><form id="chat"><input id="msg" maxlength="250" placeholder="Ask in English or Hinglish" aria-label="Message"><button>Send</button></form><p>3D character demo · online AI · synthetic voice. No camera or microphone. Original character: Kuro Games. Unofficial project.</p><div class="row"><button id="forget">Clear saved interests</button><button id="logout">Sign out</button><button id="stopspeech">Stop current speech</button></div><details><summary>Privacy &amp; account memory</summary><p><label><input id="memoryopt" type="checkbox"> Save broad interests to my account</label></p><p id="memorytopics">No saved interests</p><p>Only broad topic categories are stored. Recent chat remains in this tab. Turn memory off or clear it at any time.</p></details><p id="riginfo">Loading native animation asset…</p></section><input id="file" type="file" accept=".vrm,.glb"><div id="brand" aria-hidden="true">SWZ <small>WUTHERING REALM</small></div><div id="fps" role="status">— FPS</div><div id="subtitle" hidden></div><section id="entry" hidden><div><span class="fine">SWZ / WUTHERING REALM</span><h1>WUTHERING REALM</h1><p>A lakeside retreat inspired by Jinzhou.</p><p id="accountlabel">Sign in required</p><p>Account memory saves broad interests by default. You can disable or clear it in Privacy settings. Raw chat history is not permanently stored.</p><form id="authform">
-<button id="googlelogin" type="button"
-style="width:100%;background:white;color:#222;border-radius:28px;padding:15px;font-weight:600">
-Continue with Google
+#aicode{background:#29222f;border:1px solid #66535c;border-radius:8px;padding:8px;width:100%;min-width:0}#aistatus{overflow-wrap:anywhere}#authform{display:grid;gap:10px;width:min(340px,82vw);margin:auto}#authform[hidden],#enter[hidden],#entrylogout[hidden]{display:none}#authform input{background:#29222f;border:1px solid #66535c;border-radius:9px;padding:12px;width:100%}#authform .row{display:flex;gap:8px;justify-content:center}#authstatus{max-width:340px;overflow-wrap:anywhere;margin:10px auto}#fps{z-index:7;pointer-events:none;font-variant-numeric:tabular-nums}#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 53%,rgba(15,12,24,.17) 100%)}#panel details{font-size:12px} 
+/* SWZ V2.1.3 Premium Login */
+#entry {
+ background:
+ radial-gradient(ellipse at 50% 0%,#6f414a55,transparent 65%),
+ linear-gradient(145deg,#0d0c15e8,#211421c9);
+ overflow-y:auto;
+ padding:20px;
+}
+
+#entry .luxury-login {
+ width:min(420px,100%);
+ padding:30px 22px;
+ border:1px solid #bd946457;
+ border-radius:24px;
+ background:linear-gradient(150deg,#2c202de8,#14121de8);
+ box-shadow:0 20px 70px #0008,
+ inset 0 1px 0 #f1cca420;
+ margin:auto;
+}
+
+#entry .realm-emblem {
+ width:66px;
+ height:66px;
+ display:grid;
+ place-items:center;
+ border:1px solid #bc9568;
+ border-radius:50%;
+ outline:1px solid #bc956844;
+ outline-offset:5px;
+ margin:0 auto 23px;
+ color:#e6c095;
+ font:600 17px Georgia,serif;
+ letter-spacing:3px;
+ box-shadow:0 0 25px #d5a36c20;
+}
+
+#entry .fine {
+ font-size:10px;
+ letter-spacing:3px;
+ color:#bc9b7e;
+}
+
+#entry h1 {
+ font:normal clamp(28px,8vw,46px)/1.15 Georgia,serif;
+ letter-spacing:.09em;
+ color:#f4dabb;
+ text-shadow:0 3px 20px #e9b77a25;
+ margin:16px 0;
+}
+
+#entry .realm-desc {
+ color:#b9a9af;
+ font-size:12px;
+ line-height:1.6;
+}
+
+#entry .gold-divider {
+ display:flex;
+ align-items:center;
+ gap:12px;
+ margin:22px 0;
+ color:#b99065;
+ font-size:11px;
+}
+
+#entry .gold-divider:before,
+#entry .gold-divider:after {
+ content:"";
+ flex:1;
+ height:1px;
+ background:linear-gradient(90deg,transparent,#a88259,transparent);
+}
+
+#entry h2 {
+ font:normal 22px Georgia,serif;
+ color:#f0dbc5;
+ margin:8px 0;
+}
+
+#entry #accountlabel {
+ color:#b9a7af;
+ font-size:13px;
+ margin-bottom:23px;
+}
+
+#entry #authform {
+ width:100%;
+}
+
+#entry #googlelogin {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:13px;
+ width:100%;
+ min-height:48px;
+ background:#fff;
+ color:#292929;
+ border:1px solid #dadce0;
+ border-radius:28px;
+ font-weight:600;
+ font-size:14px;
+ padding:13px;
+ transition:transform .18s,background .18s;
+}
+
+#entry #googlelogin:active {
+ transform:scale(.98);
+ background:#eee;
+}
+
+#entry #googlelogin:disabled {
+ opacity:.6;
+}
+
+#entry .secure-label {
+ color:#a596a1;
+ font-size:11px;
+ margin-top:5px;
+}
+
+#entry #authstatus {
+ font-size:12px;
+ color:#bfa38c;
+}
+
+#entry #enter {
+ background:linear-gradient(135deg,#f0d1a5,#b88a60);
+ border:0;
+ border-radius:25px;
+ width:100%;
+ font-weight:600;
+ color:#21151b;
+}
+
+#entry .login-privacy {
+ border-top:1px solid #b48e5533;
+ padding-top:16px;
+ margin-top:20px;
+ font-size:11px;
+ line-height:1.65;
+ color:#a99aa6;
+}
+
+@media(max-height:650px) {
+ #entry .luxury-login {
+ padding:20px 18px;
+ }
+ #entry .realm-emblem {
+ width:45px;
+ height:45px;
+ margin-bottom:14px;
+ }
+ #entry .gold-divider {
+ margin:12px 0;
+ }
+}
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.4/lib/three-vrm.module.min.js"}}</script></head><body><main id="stage"></main><button id="menu" aria-label="Settings">⋯</button><section id="panel" hidden><h2>SWZ / CHANGLI</h2><div class="row"><button id="full">Fullscreen</button><button id="rotate">Rotate · landscape</button><button id="view">Expanded view</button><button id="faceview">Face close-up</button></div><div class="row"><button id="exit">Leave realm</button></div><div class="row"><button id="aiclear" type="button">Clear chat</button></div><div class="row"><select id="ailang" aria-label="AI language"><option value="english">English</option><option value="hindi">Hindi</option></select></div><p id="aistatus" role="status">Sign in to use online AI.</p><p>Messages and speech text are processed by online AI providers. Do not enter personal or confidential information. Synthetic voice, not official game audio.</p><form id="chat"><input id="msg" maxlength="250" placeholder="Ask in English or Hinglish" aria-label="Message"><button>Send</button></form><p>3D character demo · online AI · synthetic voice. No camera or microphone. Original character: Kuro Games. Unofficial project.</p><div class="row"><button id="forget">Clear saved interests</button><button id="logout">Sign out</button><button id="stopspeech">Stop current speech</button></div><details><summary>Privacy &amp; account memory</summary><p><label><input id="memoryopt" type="checkbox"> Save broad interests to my account</label></p><p id="memorytopics">No saved interests</p><p>Only broad topic categories are stored. Recent chat remains in this tab. Turn memory off or clear it at any time.</p></details><p id="riginfo">Loading native animation asset…</p></section><input id="file" type="file" accept=".vrm,.glb"><div id="brand" aria-hidden="true">SWZ <small>WUTHERING REALM</small></div><div id="fps" role="status">— FPS</div><div id="subtitle" hidden></div>
+<section id="entry" hidden>
+<div class="luxury-login">
+
+<div class="realm-emblem">
+<span>SWZ</span>
+</div>
+
+<span class="fine">SWZ STUDIO · PRESENTS</span>
+
+<h1>WUTHERING<br>REALM</h1>
+
+<p class="realm-desc">
+A lakeside retreat inspired by Jinzhou.
+</p>
+
+<div class="gold-divider"><span>◆</span></div>
+
+<h2>Welcome to the Realm</h2>
+
+<p id="accountlabel">Sign in required</p>
+
+<form id="authform">
+<button id="googlelogin" type="button">
+
+<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+<path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15z"/>
+<path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/>
+<path fill="#FBBC05" d="M12.6 27.5a12 12 0 0 1 0-7v-5.3H5.8a20 20 0 0 0 0 17.6z"/>
+<path fill="#EA4335" d="M24 12.1c3 0 5.6 1 7.7 3l5.8-5.8C34 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.2l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/>
+</svg>
+
+<span>Continue with Google</span>
 </button>
-</form><p id="authstatus" role="status">Connecting login…</p><button id="enter" disabled hidden>Enter realm</button><button id="entrylogout" hidden>Sign out</button></div></section><section id="loading"><div><b>Wuthering Realm</b><p id="loadtext" role="status" aria-live="polite">Loading character and motion clips…</p><button id="reloadmodel" hidden>Reload</button></div></section><script type="module">import('./main-v210.js?v=210').catch(e=>{console.error(e);document.querySelector('#loadtext').textContent='Could not start 3D engine: '+e.message;document.querySelector('#reloadmodel').hidden=false;document.querySelector('#reloadmodel').onclick=()=>location.reload()})</script></body></html>
+
+<small class="secure-label">
+Secure Google authentication
+</small>
+</form>
+
+<p id="authstatus" role="status">
+Connecting login…
+</p>
+
+<button id="enter" disabled hidden>
+Enter the Realm
+</button>
+
+<button id="entrylogout" hidden>
+Sign out
+</button>
+
+<div class="login-privacy">
+Account memory saves broad interests by default.
+You can disable or clear it in Privacy settings.
+Raw chat history is not permanently stored.
+</div>
+
+</div>
+</section>
+<section id="loading"><div><b>Wuthering Realm</b><p id="loadtext" role="status" aria-live="polite">Loading character and motion clips…</p><button id="reloadmodel" hidden>Reload</button></div></section><script type="module">import('./main-v210.js?v=210').catch(e=>{console.error(e);document.querySelector('#loadtext').textContent='Could not start 3D engine: '+e.message;document.querySelector('#reloadmodel').hidden=false;document.querySelector('#reloadmodel').onclick=()=>location.reload()})</script></body></html>
