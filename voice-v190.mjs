@@ -1,0 +1,11 @@
+// Optional locally supplied, licensed audio. No game recordings are bundled.
+let pack={},voices=[],audio=null,epoch=0,watchdog=0;
+const synth=globalThis.speechSynthesis;
+function refresh(){voices=synth?.getVoices()||[];const select=document.querySelector('#voicepick');if(!select)return;const previous=select.value;select.replaceChildren(new Option('Device voice · automatic',''));for(const v of voices)select.add(new Option(`${v.name} (${v.lang})`,v.voiceURI));if([...select.options].some(o=>o.value===previous))select.value=previous;}
+export function initVoice190(){refresh();synth?.addEventListener?.('voiceschanged',refresh);fetch('./assets/voice-pack.json').then(r=>r.ok?r.json():{}).then(m=>{if(m&&typeof m==='object')pack=m;}).catch(()=>{});}
+export function stopVoice190(){epoch++;clearTimeout(watchdog);if(audio){audio.pause();audio=null;}synth?.cancel();}
+export function speak190(text,kind,onSpeaking){stopVoice190();const id=epoch;let active=false;const state=v=>{if(id===epoch){active=v;onSpeaking(v);}};const done=()=>{if(id===epoch){clearTimeout(watchdog);state(false);}};state(false);
+  const tts=()=>{if(id!==epoch)return;if(!synth||!globalThis.SpeechSynthesisUtterance){done();return;}const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097f]/.test(text)||/\b(tum|kya|hai|nahi|karo|shukriya|hain)\b/i.test(text)?'hi-IN':'en-US';const chosen=document.querySelector('#voicepick')?.value;const selected=voices.find(v=>v.voiceURI===chosen)||voices.find(v=>v.lang.toLowerCase()===u.lang.toLowerCase())||voices.find(v=>v.lang.startsWith(u.lang.slice(0,2)));if(selected)u.voice=selected;u.rate=.94;u.pitch=1;u.onstart=()=>state(true);u.onend=u.onerror=done;try{synth.speak(u);}catch{done();} };
+  const clip=(kind&&pack[kind])||pack.lines?.[text];if(typeof clip==='string'&&/^assets\/voice\/[\w.-]+\.(ogg|mp3|wav|m4a)$/i.test(clip)){audio=new Audio(clip);let fallbackUsed=false;const fallback=()=>{if(fallbackUsed||id!==epoch)return;fallbackUsed=true;audio?.pause();audio=null;tts();};audio.onplaying=()=>state(true);audio.onended=done;audio.onerror=fallback;audio.play().catch(fallback);}else tts();
+  watchdog=setTimeout(()=>{if(id===epoch){stopVoice190();onSpeaking(false);}},Math.max(15000,text.length*160+5000));
+}
