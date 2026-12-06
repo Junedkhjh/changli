@@ -38,7 +38,7 @@ function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portr
 function resize(){renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
 const gpu280=new GpuTimer280(gl),metrics280=new FrameMetrics280();
-function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?2350000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
+function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1500000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.0:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 function qualityCap(q){
  const cap=baseQualityCap270(q);
  const scale=quality==='high'
@@ -652,8 +652,9 @@ cameraStep(dt);
  fpsEl.textContent=`${fps} FPS | ${renderer.info.render.calls} DC | ${Math.round(renderer.info.render.triangles/1000)}K tris | T${adaptive270.tier} | ${ratio.toFixed(2)}x`;
  fpsEl.title=`GPU ${gpuText280} ms | CPU ${metrics280.cpu.toFixed(1)} ms | p95 ${metrics280.p95.toFixed(1)} ms | clusters ${env.clusterStats.visible}/${env.clusterStats.items.length} | LOD ${env.clusterStats.reduced} | OCC ${env.clusterStats.occluded}`;
  // Advanced diagnostic HUD is opt-in, so normal camera view stays uncluttered.
- if(debug280)fpsEl.textContent+=' | '+fpsEl.title;
- if(entered&&!cinema&&adaptive270.sample(fps,gpu280.ms))applyBudget270();
+ if(debug280)fpsEl.textContent=
+ `${fps} FPS | ${renderer.info.render.calls} DC\nGPU: ${gpuText280} ms | T${adaptive270.tier}`;
+ if(entered&&adaptive270.sample(fps,gpu280.ms))applyBudget270();
  count=0;stat=now;maxFrame=hitches=0;
  if(isUltra()){const old=budget.level;budget.sample(fps);if(old!==budget.level){env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);}}
  }}
