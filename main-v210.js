@@ -1,3 +1,4 @@
+import {ApexPulsePipeline} from './apex-pulse.mjs';
 import {
  BodyPerformance230,
  lipFrame230,
@@ -40,11 +41,30 @@ function resize(){renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);ca
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
 const gpu280=new GpuTimer280(gl),metrics280=new FrameMetrics280();
 const query290=new URLSearchParams(location.search);
-const fncp290=new FNCP290(renderer,query290.get('fncp')||'off');
+const apexEnabled=query290.get('apex')==='1';
+
+const fncp290=new FNCP290(
+ renderer,apexEnabled?'off':query290.get('fncp')||'off'
+);
+
+const apex=apexEnabled?new ApexPulsePipeline(renderer,{
+ targetFps:60,
+ maxDpr:Math.min(devicePixelRatio||1,2),
+ minDpr:.65,
+ cullDistance:140
+}):null;
+
+const apexMeshes=[];
+const apexScratch={
+ camDir:new T.Vector3(),
+ delta:new T.Vector3()
+};
 // Aggregate every pass, rather than reporting just the last foreground pass.
 renderer.info.autoReset=false;
 function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1500000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.0:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 function qualityCap(q){
+ if(apex)return apex.currentDpr;
+
  const cap=baseQualityCap270(q);
  const scale=quality==='high'
  ?Math.max(.70,adaptive270.scale)
@@ -648,6 +668,11 @@ env.animateWater(sceneTime);
 
 
 cameraStep(dt);
+
+ if(apex){
+  apex.step(camera,apexMeshes,apexScratch);
+  ratio=renderer.getPixelRatio();
+ }
  env.updateLOD(camera,sceneTime,adaptive270.tier);
  if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/Math.max(1,adaptive270.shadowHz)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}gpu280.begin();
  renderer.info.reset();
@@ -662,7 +687,11 @@ cameraStep(dt);
  // Advanced diagnostic HUD is opt-in, so normal camera view stays uncluttered.
  if(debug280)fpsEl.textContent=
  `${fps} FPS | ${renderer.info.render.calls} DC\nGPU: ${gpuText280} ms | T${adaptive270.tier} | ${fncp290.status}`;
- if(entered&&adaptive270.sample(fps,gpu280.ms,metrics280.p95))applyBudget270();
+ if(!apex&&entered&&adaptive270.sample(fps,gpu280.ms,metrics280.p95))applyBudget270();
+ if(apex)fpsEl.textContent=
+ apex.metrics.tier+' | '+fps+' FPS | '+
+ renderer.info.render.calls+' DC\nDPR: '+
+ ratio.toFixed(2)+' | GPU: '+gpuText280+' ms';
  count=0;stat=now;maxFrame=hitches=0;
  if(isUltra()){const old=budget.level;budget.sample(fps);if(old!==budget.level){env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);}}
  }}
