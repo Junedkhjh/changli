@@ -1,11 +1,12 @@
 
 import * as T from 'three';
-import {BackgroundLOD270,bakeFloor270} from './render-v270.mjs';
+import {bakeFloor270} from './render-v270.mjs';
+import {ClusterLOD280} from './render-v280.mjs?v=280';
 import {mergeGeometries} from
  'three/addons/utils/BufferGeometryUtils.js';
 
 export function courtyard(scene){
- const lod270=new BackgroundLOD270();
+ const lod270=new ClusterLOD280();
 
  const G=new T.Group();
  G.name='Golden Sanctuary V2.4';
@@ -103,6 +104,7 @@ export function courtyard(scene){
               rx=0,ry=0,rz=0,low=null,optional=false){
 
   dummy.position.set(x,y,z);
+  dummy.scale.set(1,1,1);
   dummy.rotation.set(rx,ry,rz);
   dummy.updateMatrix();
 
@@ -145,16 +147,21 @@ export function courtyard(scene){
 
  const repeated270=new Map();
  const pillarPositions270=[];
- function primitive270(key,make,makeLow,m,x,y,z,rx=0,ry=0,rz=0,optional=false){
+ function primitive270(key,make,makeLow,m,x,y,z,rx=0,ry=0,rz=0,optional=false,sx=1,sy=1,sz=1){
   // Four broad sectors keep instancing useful without merging the whole world.
   const sector=(x<0?'L':'R')+(z<Z?'B':'F');
   const id=m.uuid+'|'+key+'|'+sector;
   let entry=repeated270.get(id);
   if(!entry){entry={make,makeLow,m,optional,transforms:[]};repeated270.set(id,entry);}
-  entry.transforms.push([x,y,z,rx,ry,rz]);
+  entry.transforms.push([x,y,z,rx,ry,rz,sx,sy,sz]);
  }
- const box=(w,h,d,x,y,z,m,ry=0)=>primitive270(
-  ['box',w,h,d].join(','),()=>new T.BoxGeometry(w,h,d),null,m,x,y,z,0,ry,0);
+ const box=(w,h,d,x,y,z,m,ry=0)=>{
+  // A single unit box can represent many differently sized boxes.
+  primitive270('unit-box',()=>new T.BoxGeometry(1,1,1),null,m,x,y,z,0,ry,0,false,w,h,d);
+  // Register actual opaque solid boxes only, never an entire mesh's bounding box.
+  if(ry===0&&!m.transparent&&m.opacity===1&&!m.alphaTest&&!m.alphaMap&&m.depthWrite)
+   lod270.solidBox(x,y,z,w,h,d);
+ };
  const cyl=(a,b,h,x,y,z,m,n=12)=>primitive270(
   ['cyl',a,b,h,n].join(','),()=>new T.CylinderGeometry(a,b,h,n),
   n>8?()=>new T.CylinderGeometry(a,b,h,Math.max(6,Math.round(n/2))):null,m,x,y,z);
@@ -802,14 +809,18 @@ for(const s of [-1,1]){
   const {make,makeLow,m,optional,transforms}=entry;
   if(transforms.length<3){
    // Small groups are merged with other nearby geometry instead of adding draw calls.
-   for(const a of transforms)add(make(),m,...a,makeLow?makeLow():null,optional);
+   for(const a of transforms){
+    const [x,y,z,rx,ry,rz,sx,sy,sz]=a;
+    add(make().scale(sx,sy,sz),m,x,y,z,rx,ry,rz,
+     makeLow?makeLow().scale(sx,sy,sz):null,optional);
+   }
    continue;
   }
   const high=make(),low=makeLow?makeLow():null;
   const mesh=new T.InstancedMesh(high,m,transforms.length);
   for(let i=0;i<transforms.length;i++){
-   const [x,y,z,rx,ry,rz]=transforms[i];
-   dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();
+   const [x,y,z,rx,ry,rz,sx,sy,sz]=transforms[i];
+   dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
    mesh.setMatrixAt(i,dummy.matrix);
   }
   mesh.instanceMatrix.needsUpdate=true;
@@ -925,6 +936,7 @@ for(const s of [-1,1]){
  tick.setClock=()=>{};
  tick.setDetail=()=>{};
  tick.updateLOD=(camera,time,tier)=>lod270.update(camera,time,tier);
+ tick.clusterStats=lod270;
  tick.useCompressedClouds=async(loader)=>{
   const compressed=await loader.loadAsync('./assets/world/clouds.ktx2');
   compressed.wrapS=compressed.wrapT=T.RepeatWrapping;

@@ -6,13 +6,14 @@ import {
 } from './performance-v230.mjs';
 import {applyFaceRender,faceDay} from './material-render-v210.js';
 import * as T from 'three';
-import {RenderBudget270,makeKTX270} from './render-v270.mjs';
+import {makeKTX270} from './render-v270.mjs';
+import {RenderBudget280,GpuTimer280,FrameMetrics280} from './render-v280.mjs?v=280';
 import {gazeInto,touchAim,MobileBudget,rootInto,frameDelta} from './performance-v180.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=270';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=280';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene);
@@ -22,7 +23,7 @@ if(new URLSearchParams(location.search).get('ktx')==='1'){
 }if(typeof env!=='function'||typeof env.setDetail!=='function'||typeof env.setClock!=='function')throw new Error('Environment module mismatch — extract the full V1.8 package');
 const shadowCanvas=document.createElement('canvas');shadowCanvas.width=128;shadowCanvas.height=128;let ctx=shadowCanvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,1,64,64,64);grad.addColorStop(0,'rgba(0,0,0,.36)');grad.addColorStop(.45,'rgba(0,0,0,.19)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);let shadow=new T.Mesh(new T.PlaneGeometry(1.25,1.05),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.014;scene.add(shadow);shadow.visible=false;
 const SCALE=1.12, chair={x:0,z:-1.65};let model=null,mixer=null,clips={},meta={},current=null,mode='loading',ready=false,entered=false,voice=false,speaking=false,serial=0,t=0,phase=null,queue=[],pos={x:0,z:2.25,h:0},nextWorld=8,speech=null,act=null,actionStart=0,actionEnd=0,manual=false,sceneTime=0,subtitleTimer=0,voiceEpoch=0,faceMeshes=[],head=null,face={},look={x:0,y:0,tx:0,ty:0,until:0},blinkAt=2,blinkStart=-100,blinkDuration=.18,quality='ultrafixed',ratio=1;
-const budget=new MobileBudget();const adaptive270=new RenderBudget270();let shadowAt=-100;const isUltra=()=>quality==='ultra'||quality==='ultrafixed';
+const budget=new MobileBudget();const adaptive270=new RenderBudget280();let shadowAt=-100;const isUltra=()=>quality==='ultra'||quality==='ultrafixed';
 let closeView=false,wide=false,landscapeRequested=false,layoutFov=42,frameTarget=new T.Vector3(0,1.15,0),viewPos=new T.Vector3(0,1.28,4.55),targetFov=42;
 let orbit240=0;
 function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portrait, widen enough for side travel; landscape fits a whole terrace
@@ -34,8 +35,9 @@ function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portr
       2.25+Math.cos(angle240)*radius240
     );
     frameTarget.set(0,wide?.92:1.10,2.25);}
-function resize(){if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
+function resize(){renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
+const gpu280=new GpuTimer280(gl),metrics280=new FrameMetrics280();
 function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?2350000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 function qualityCap(q){
  const cap=baseQualityCap270(q);
@@ -602,10 +604,10 @@ $('#chat').onsubmit=async event=>{
 
 const projectedHead=new T.Vector3();function aimTouch(e,seconds){const r=canvas.getBoundingClientRect();let hx=r.width*.5,hy=r.height*.45;if(head){head.getWorldPosition(projectedHead);projectedHead.project(camera);hx=(projectedHead.x*.5+.5)*r.width;hy=(.5-projectedHead.y*.5)*r.height;}const g=touchAim(e.clientX-r.left,e.clientY-r.top,hx,hy,r.width,r.height);look.tx=g.x;look.ty=g.y;look.until=t+seconds;}
 let lastTap=-10;canvas.addEventListener('pointerdown',e=>{if(!entered||!ready||cinema)return;aimTouch(e,2.3);let repeat=t-lastTap<.65;lastTap=t;if(!repeat&&!phase)director.request('curious','listen');});let lastMove=0;canvas.addEventListener('pointermove',e=>{if(!entered||!ready||cinema||e.timeStamp-lastMove<50)return;lastMove=e.timeStamp;if(e.buttons)aimTouch(e,1.3);});
-let topicNext=0,autoTopic='';const logicArgs={busy:false,topic:'',speechBusy:false};const fpsEl=$('#fps');let prev=performance.now(),stat=prev,count=0,slow=0,fast=0,logicAcc=0,lightAcc=0,maxFrame=0,hitches=0;let world=null;
+let topicNext=0,autoTopic='';const logicArgs={busy:false,topic:'',speechBusy:false};const fpsEl=$('#fps');const debug280=new URLSearchParams(location.search).get('perf')==='1';let prev=performance.now(),stat=prev,count=0,slow=0,fast=0,logicAcc=0,lightAcc=0,maxFrame=0,hitches=0;let world=null;
 function logic(dt){logicArgs.busy=!!phase;if(t>=topicNext){autoTopic=currentTopic210();topicNext=t+30;}logicArgs.topic=autoTopic==='coding'||autoTopic==='editing'?'creative projects':autoTopic;logicArgs.speechBusy=speaking||voiceBusy220()||chatWaiting220;const ev=director.step(dt,logicArgs);if(ev){if(ev.walk){nextWorld=Math.min(nextWorld,t)}else{act=ev;actionStart=t;actionEnd=t+ev.duration;atmos.event(ev.state);if(ev.text)speech={text:ev.text,at:t+.35}}}schedule();attention();}
 function lights(world){const d=world.day;faceDay.value=d;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.16+2.05*d;key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.57+.40*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.40+1.08*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.24+.22*d;}
-function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){prev=stat=now;count=0;logicAcc=lightAcc=maxFrame=hitches=0;return;}const elapsed=Math.max(0,now-prev),dt=frameDelta(elapsed);prev=now;maxFrame=Math.max(maxFrame,elapsed);if(elapsed>50)hitches++;
+function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){prev=stat=now;count=0;logicAcc=lightAcc=maxFrame=hitches=0;return;}const cpuStart280=performance.now();const elapsed=Math.max(0,now-prev),dt=frameDelta(elapsed);prev=now;maxFrame=Math.max(maxFrame,elapsed);if(elapsed>50)hitches++;
  if(ready&&entered){t+=dt;updateWorld();cinemaStep190();if(!cinema&&entered){logicAcc+=dt;if(logicAcc>=.1){logic(logicAcc);logicAcc=0;}if(speech&&t>=speech.at){say(speech.text);speech=null}}base.position.set(pos.x,0,pos.z);base.rotation.y=pos.h;shadow.position.set(pos.x,.014,pos.z);}
  if(ready&&entered){
  
@@ -640,13 +642,19 @@ env.animateWater(sceneTime);
 
 cameraStep(dt);
  env.updateLOD(camera,sceneTime,adaptive270.tier);
- if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/Math.max(1,adaptive270.shadowHz)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}renderer.render(scene,camera);count++;
- if(now-stat>1200){const fps=Math.round(count*1000/(now-stat));fpsEl.textContent=
- `${fps} FPS | `+
- `${renderer.info.render.calls} DC | `+
- `${Math.round(
- renderer.info.render.triangles/1000
- )}K tris | T${adaptive270.tier} | ${ratio.toFixed(2)}x`;if(adaptive270.sample(fps))applyBudget270();count=0;stat=now;maxFrame=hitches=0;
+ if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/Math.max(1,adaptive270.shadowHz)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}gpu280.begin();
+ try{renderer.render(scene,camera);}finally{gpu280.end();}
+ if(entered)metrics280.add(elapsed,performance.now()-cpuStart280);
+ count++;
+ if(now-stat>1200){const fps=Math.round(count*1000/(now-stat));
+ metrics280.report();
+ const gpuText280=gpu280.ms?gpu280.ms.toFixed(1):'n/a';
+ fpsEl.textContent=`${fps} FPS | ${renderer.info.render.calls} DC | ${Math.round(renderer.info.render.triangles/1000)}K tris | T${adaptive270.tier} | ${ratio.toFixed(2)}x`;
+ fpsEl.title=`GPU ${gpuText280} ms | CPU ${metrics280.cpu.toFixed(1)} ms | p95 ${metrics280.p95.toFixed(1)} ms | clusters ${env.clusterStats.visible}/${env.clusterStats.items.length} | LOD ${env.clusterStats.reduced} | OCC ${env.clusterStats.occluded}`;
+ // Advanced diagnostic HUD is opt-in, so normal camera view stays uncluttered.
+ if(debug280)fpsEl.textContent+=' | '+fpsEl.title;
+ if(entered&&!cinema&&adaptive270.sample(fps,gpu280.ms))applyBudget270();
+ count=0;stat=now;maxFrame=hitches=0;
  if(isUltra()){const old=budget.level;budget.sample(fps);if(old!==budget.level){env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);}}
  }}
-document.addEventListener('visibilitychange',()=>{adaptive270.ema=0;adaptive270.bad=adaptive270.good=0;if(document.hidden){stopVoice190();speaking=false;}prev=stat=performance.now();count=0;logicAcc=lightAcc=maxFrame=hitches=0;});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
+document.addEventListener('visibilitychange',()=>{metrics280.reset();adaptive270.ema=0;adaptive270.bad=adaptive270.good=0;if(document.hidden){stopVoice190();speaking=false;}prev=stat=performance.now();count=0;logicAcc=lightAcc=maxFrame=hitches=0;});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
