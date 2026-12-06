@@ -97,9 +97,14 @@ export function attachPerformance230(audio,text){
    analyser.frequencyBinCount
   );
 
-  source=ctx.createMediaElementSource(audio);
-  source.connect(analyser);
-  analyser.connect(ctx.destination);
+  if(audio.srcObject){
+   source=ctx.createMediaStreamSource(audio.srcObject);
+   source.connect(analyser);
+  }else{
+   source=ctx.createMediaElementSource(audio);
+   source.connect(analyser);
+   analyser.connect(ctx.destination);
+  }
 
  }catch{
   try{
@@ -175,7 +180,7 @@ export function lipFrame230(speaking){
  const at=duration>0
  ?clamp(media.currentTime/duration)*total:0;
 
- const cue=cues.find(c=>at<c.end);
+ const cue=media.srcObject?null:cues.find(c=>at<c.end);
 
  const shape=shapes[cue?.key]||shapes.A;
 
