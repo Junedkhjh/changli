@@ -21,7 +21,18 @@ const SYSTEM="\nPortray Changli in an unofficial fictional\ninteractive game sce
 const categories={study:/\b(study|school|math|exam|science|physics|homework)\b|पढ़ाई|गणित/i,coding:/\b(code|coding|python|javascript|termux|programming|website)\b|कोड/i,editing:/\b(edit|editing|animation|design|video|graphics|art)\b|एडिट/i,games:/\b(game|gaming|npc|gameplay)\b|गेम/i,planning:/\b(plan|planning|schedule|project)\b|योजना/i};
 const cfg=e=>({url:(e.SUPABASE_URL||'').replace(/\/$/,''),key:e.SUPABASE_PUBLISHABLE_KEY||''});
 function configured(c){return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)&&!!c.key;}
-export function onRequestGet({env}){const c=cfg(env);return configured(c)?json({...c,version:'2.3.3',hindi:!!(env.SPEECH_KEY&&env.SPEECH_REGION)}):json({error:'Owner must configure login'},503);}
+export function onRequestGet({env}){const c=cfg(env);return configured(c)?json({...c,version:'2.3.3',hindi:!!(env.SPEECH_KEY&&env.SPEECH_REGION)}):json({
+ error:'Owner must configure login',
+ diagnostic:{
+  SUPABASE_URL: !c.url
+   ? 'MISSING'
+   : /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)
+     ? 'VALID_FORMAT' : 'INVALID_FORMAT',
+  SUPABASE_PUBLISHABLE_KEY:
+   c.key ? 'PRESENT' : 'MISSING',
+  DB: env.DB ? 'PRESENT' : 'MISSING'
+ }
+},503);}
 async function user(request,env){const c=cfg(env),auth=request.headers.get('Authorization')||'';if(!configured(c)||!/^Bearer [^\s]{20,4096}$/.test(auth))return null;const r=await fetch(c.url+'/auth/v1/user',{headers:{apikey:c.key,Authorization:auth}});if(!r.ok)return null;const u=await r.json();return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}
 async function parse(request){if(!request.headers.get('content-type')?.includes('application/json'))throw Error('Invalid content type');const reader=request.body?.getReader();if(!reader)throw Error('Missing body');let n=0,s='',d=new TextDecoder();for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>12000){await reader.cancel();throw Error('Too large');}s+=d.decode(value,{stream:true});}return JSON.parse(s+d.decode());}
 async function profile(db,uid){
