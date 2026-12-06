@@ -229,7 +229,7 @@ async function loadRover(){
    map.flipY=false;
    map.anisotropy=4;
 
-   return new T.MeshStandardMaterial({
+   const material=new T.MeshStandardMaterial({
     name,
     map,
     color:0xffffff,
@@ -238,6 +238,40 @@ async function loadRover(){
     side:T.DoubleSide,
     alphaTest:i===0?.4:i===5?.15:0
    });
+
+   if(name==='Up'||name==='Down'){
+    const normal=await loader.loadAsync(
+     DIR+name+'_N.png'
+    );
+    normal.flipY=false;
+    normal.colorSpace=T.NoColorSpace;
+    normal.anisotropy=2;
+
+    material.normalMap=normal;
+    material.normalScale.set(.65,.65);
+    material.roughness=.64;
+   }
+
+   if(name==='Face'){
+    material.roughness=.82;
+    material.emissiveMap=map;
+    material.emissive.setRGB(.12,.09,.075);
+   }
+
+   if(name==='Hair'){
+    material.roughness=.55;
+    material.emissiveMap=map;
+    material.emissive.setRGB(.045,.045,.05);
+   }
+
+   if(name==='Eyes'){
+    material.roughness=.32;
+    material.emissiveMap=map;
+    material.emissive.setRGB(.18,.15,.09);
+   }
+
+   material.needsUpdate=true;
+   return material;
   })
  );
 
