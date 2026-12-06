@@ -1,8 +1,3 @@
-import {Player250} from './player-v250.js?v=252';
-let player250=null;
-
-
-
 import {
  BodyPerformance230,
  lipFrame230,
@@ -36,14 +31,103 @@ function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portr
     frameTarget.set(0,wide?.92:1.10,2.25);}
 function resize(){if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
-function qualityCap(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1300000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?1.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
+function qualityCap(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?2350000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 function setShadows(enabled,size=1024){renderer.shadowMap.enabled=enabled;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;shadowAt=-100;const n=Math.min(size,renderer.capabilities.maxTextureSize);if(key.shadow.mapSize.x!==n){key.shadow.map?.dispose();key.shadow.map=null;key.shadow.mapSize.set(n,n);}key.shadow.needsUpdate=true;shadow.visible=ready&&entered;}
-function setQuality(q){quality=['auto','low','high','ultra','ultrafixed'].includes(q)?q:'auto';budget.reset();ratio=qualityCap(quality);setShadows(quality==='high'||isUltra(),isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:.98;resize();}setQuality('auto');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
+function setQuality(q){quality=['auto','low','high','ultra','ultrafixed'].includes(q)?q:'auto';budget.reset();ratio=qualityCap(quality);setShadows(quality==='high'||isUltra(),isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:.98;resize();}setQuality('high');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
 const faceAim=new T.Vector3(),faceCam=new T.Vector3(),smoothAim=new T.Vector3(0,1.15,0),front=new T.Vector3();
+
+let camDist260=3.0;
+
 function cameraStep(dt){
- if(!closeView&&player250?.cameraStep(dt))
-  return;
-const k=1-Math.exp(-dt*5);let dest=viewPos,aim=frameTarget,fov=targetFov;if(closeView&&ready&&head){head.getWorldPosition(faceAim);faceAim.y+=.018;front.set(Math.sin(pos.h),0,Math.cos(pos.h));faceCam.copy(faceAim).addScaledVector(front,.78);faceCam.y+=.025;dest=faceCam;aim=faceAim;fov=camera.aspect<1?43:36;}camera.position.lerp(dest,k);smoothAim.lerp(aim,k);layoutFov+=(fov-layoutFov)*k;camera.lookAt(smoothAim);if(Math.abs(camera.fov-layoutFov)>.015){camera.fov=layoutFov;camera.updateProjectionMatrix();}}
+
+ const hud=document.getElementById('cam260');
+
+ if(hud)hud.hidden=!(
+  ready&&entered&&!cinema&&$('#panel').hidden
+ );
+
+ const k=1-Math.exp(-dt*7);
+
+ let dest=viewPos;
+ let aim=frameTarget;
+ let fov=targetFov;
+
+ if(ready&&entered){
+
+  const clamp=T.MathUtils.clamp;
+
+  let yaw=orbit240*Math.PI/2;
+
+  yaw=Math.atan2(
+   Math.sin(yaw),Math.cos(yaw)
+  );
+
+  // Keep camera in front of throne.
+  if(Math.abs(pos.x)<1.1&&pos.z<-.6){
+   yaw=clamp(yaw,-1.15,1.15);
+  }
+
+  if(head)head.getWorldPosition(faceAim);
+  else faceAim.set(pos.x,1.5,pos.z);
+
+  const hy=faceAim.y;
+
+  const d=closeView?.85:
+   wide?5.2:camDist260;
+
+  if(closeView){
+
+   faceAim.y+=.018;
+   fov=38;
+
+  }else{
+
+   const blend=clamp((3-d)/2,0,1);
+
+   faceAim.set(
+    pos.x,
+    T.MathUtils.lerp(hy*.60,hy*.88,blend),
+    pos.z
+   );
+
+   fov=wide?49:42;
+  }
+
+  faceCam.set(
+   faceAim.x+Math.sin(yaw)*d,
+   faceAim.y+(closeView?.025:.16*d),
+   faceAim.z+Math.cos(yaw)*d
+  );
+
+  faceCam.y=Math.max(.65,faceCam.y);
+
+  // Keep camera within platform bounds.
+  const dx=faceCam.x;
+  const dz=faceCam.z-2.25;
+  const radius=Math.hypot(dx,dz);
+
+  if(radius>6.8){
+   faceCam.x=dx*6.8/radius;
+   faceCam.z=2.25+dz*6.8/radius;
+  }
+
+  dest=faceCam;
+  aim=faceAim;
+ }
+
+ camera.position.lerp(dest,k);
+ smoothAim.lerp(aim,k);
+
+ camera.lookAt(smoothAim);
+
+ layoutFov+=(fov-layoutFov)*k;
+
+ if(Math.abs(camera.fov-layoutFov)>.015){
+  camera.fov=layoutFov;
+  camera.updateProjectionMatrix();
+ }
+}
+
 async function rotateMode(){if(landscapeRequested){landscapeRequested=false;try{screen.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen()}catch{}$('#rotate').textContent='Rotate · landscape';return;}landscapeRequested=true;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(!screen.orientation?.lock)throw Error('Orientation lock unsupported');await screen.orientation.lock('landscape');$('#rotate').textContent='Exit rotate';}catch{landscapeRequested=false;$('#rotate').textContent='Rotate · landscape';notice('Turn your phone sideways; enable auto-rotate if needed.');}layout();}
 function notice(text){$('#subtitle').textContent=text;$('#subtitle').hidden=false;clearTimeout(subtitleTimer);subtitleTimer=setTimeout(()=>$('#subtitle').hidden=true,4500);}
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){landscapeRequested=false;$('#rotate').textContent='Rotate · landscape';try{screen.orientation?.unlock?.()}catch{}}resize()});
@@ -82,10 +166,7 @@ function route(x,z,endHeading=null){
  z=safe.z;
 if(phase||!ready)return false;let dx=x-pos.x,dz=z-pos.z;if(Math.hypot(dx,dz)<.15)return false;let h=Math.atan2(dx,dz);queue=[...turnTo(h),{kind:'walk',x,z}];if(endHeading!==null)queue.push({kind:'face',heading:endHeading});next();return true;}
 function chairVisit(){
- if(player250?.occupies){
-  nextWorld=t+3;
-  return;
- }
+ 
 if(phase)return;let x=chair.x,z=chair.z+throne243.approachZ,dx=x-pos.x,dz=z-pos.z,h=Math.atan2(dx,dz);if(Math.hypot(dx,dz)<.13){queue=[{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];}else queue=[...turnTo(h),{kind:'walk',x,z},{kind:'face',heading:0},{kind:'sit'},{kind:'seated'},{kind:'rise'}];next();}
 const rootScratch=new Float64Array(4);
 function updateWorld(){if(!phase)return;let p=phase,u=Math.min(1,(t-p.start)/Math.max(.001,p.duration));if(p.kind==='turn'){let curve=rootInto(meta[current.name],u*p.duration,rootScratch)[3],end=meta[current.name].root.at(-1)[4];pos.h=p.h+p.delta*(Math.abs(end)>.01?curve/end:ease(u));if(u>=1){pos.h=p.h+p.delta;next()}}
@@ -163,10 +244,7 @@ function understand242(text){
 }
 
 function executeCommand242(cmd){
- if(cmd==='sit'&&player250?.occupies){
-  notice('Throne is occupied.');
-  return;
- }
+ 
 
 
  command242=cmd;
@@ -239,23 +317,10 @@ function processCommand242(){
 
    const angle=orbit240*Math.PI/2;
 
-   const user=player250?.ready
- ?player250.root.position:null;
-
- const dx=user?pos.x-user.x:0;
- const dz=user?pos.z-user.z:1;
- const d=Math.max(.01,Math.hypot(dx,dz));
-
- const x=user?user.x+dx/d*.95
- :Math.sin(angle)*1.35;
-
- const z=user?user.z+dz/d*.95
- :2.25+Math.cos(angle)*1.35;
-
-   const facing=user
- ?Math.atan2(user.x-x,user.z-z):angle;
-
-   if(!route(x,z,facing)){
+   const x=Math.sin(angle)*1.35;
+ const z=2.25+Math.cos(angle)*1.35;
+ const facing=angle;
+ if(!route(x,z,facing)){
     queue=[{
      kind:'face',
      heading:facing
@@ -281,22 +346,6 @@ function schedule(){
 
  if(processCommand242())return;
 
- const nearby251=playerAwareness251();
-
- if(nearby251&&nearby251.distance<3.2&&!phase){
-
-  if(Math.abs(nearby251.yaw)>.65){
-
-   queue=turnTo(nearby251.heading);
-
-   if(queue.length)next();
-  }
-
-  nextWorld=t+3;
-  return;
- }
-
-
  if(throneHold242&&phase?.kind==='seated')
   return;
 
@@ -317,42 +366,7 @@ function schedule(){
     return;
   }
 if(phase||t<nextWorld||speech||speaking||director.active?.text||director.queue?.text)return;let r=Math.random();if(r<.49)authoredIdle();else if(r<.88){let choices=[{x:0,z:2.25},{x:.40,z:-.20},{x:-.28,z:.45},{x:.68,z:.88},{x:-.57,z:1.25},{x:.85,z:-.48}].map((p,i)=>({...p,i})).filter(p=>Math.hypot(p.x-pos.x,p.z-pos.z)>.7&&!recentPlaces.includes(p.i));let p=choices[Math.floor(Math.random()*choices.length)];if(p){recentPlaces.push(p.i);if(recentPlaces.length>3)recentPlaces.shift();let h=Math.random()<.28?0:Math.round(rand(-1.6,1.6)*2)/2;route(p.x,p.z,h)}else{recentPlaces=[];nextWorld=t+5;}}else{chairVisit()}}
-function playerAwareness251(){
- if(!player250?.ready||!player250.active)
-  return null;
-
- const p=player250.root.position;
- const dx=p.x-pos.x;
- const dz=p.z-pos.z;
- const distance=Math.hypot(dx,dz);
-
- const heading=Math.atan2(dx,dz);
- const delta=heading-pos.h;
-
- return {
-  distance,
-  heading,
-  yaw:Math.atan2(
-   Math.sin(delta),Math.cos(delta)
-  )
- };
-}
-
-function attention(){
- const user=playerAwareness251();
-
- if(user&&user.distance<3.2){
-
-  look.tx=T.MathUtils.clamp(
-   user.yaw/.7,-1,1
-  );
-
-  look.ty=0;
-  look.until=t+.4;
-
-  return;
- }
-if(t<nextLook)return;nextLook=t+rand(2.6,7.0);if(t<look.until||phase?.kind==='walk'||phase?.kind==='turn')return;const direct=Math.random()<.28;look.tx=direct?0:rand(-.8,.8);look.ty=direct?0:rand(-.35,.5);look.until=t+rand(1.1,3.4);}
+function attention(){if(t<nextLook)return;nextLook=t+rand(2.6,7.0);if(t<look.until||phase?.kind==='walk'||phase?.kind==='turn')return;const direct=Math.random()<.28;look.tx=direct?0:rand(-.8,.8);look.ty=direct?0:rand(-.35,.5);look.until=t+rand(1.1,3.4);}
 function say(text,kind){if(!text)return;$('#subtitle').textContent=text;$('#subtitle').hidden=false;clearTimeout(subtitleTimer);subtitleTimer=setTimeout(()=>$('#subtitle').hidden=true,Math.max(3800,text.length*70));if(!voice)return;speak190(text,kind,v=>{
  speaking=v;
 
@@ -405,15 +419,10 @@ let bodyPerformance230=null;
  }
  gazeInto(look.x,look.y,Math.max(b,face.E_Close||0),face);for(let j=0;j<faceBindings.length;j++){const binding=faceBindings[j];const value=face[binding.name]||0;if(binding.values[binding.index]!==value)binding.values[binding.index]=value;}
  if(mode==='idle'||mode==='seated'){
- let user251=playerAwareness251();
-
- let pitch=look.y*-.12,
- yaw=user251&&user251.distance<3.2
- ?T.MathUtils.clamp(user251.yaw,-.65,.65)
- :look.x*.26,roll=.015*Math.sin(t*.73);if(a==='nod'||a==='listen')pitch+=Math.sin(p*Math.PI*4)*.15*en;if(a==='headShake'||a==='dismiss')yaw+=Math.sin(p*Math.PI*5)*.24*en;if(a==='think'||a==='ponder'||a==='curiousTilt'){roll+=.11*en;pitch+=.06*en;}headOffset(pitch,yaw,roll);}}
+ let pitch=look.y*-.12,yaw=look.x*.26,roll=.015*Math.sin(t*.73);if(a==='nod'||a==='listen')pitch+=Math.sin(p*Math.PI*4)*.15*en;if(a==='headShake'||a==='dismiss')yaw+=Math.sin(p*Math.PI*5)*.24*en;if(a==='think'||a==='ponder'||a==='curiousTilt'){roll+=.11*en;pitch+=.06*en;}headOffset(pitch,yaw,roll);}}
 function preview(name){if(!ready||phase)return;if(name==='chair'){chairVisit();return}if(name==='walk-demo'){route(pos.z>.6?.2:0,pos.z>.6?-.28:2.25,0);return}if(!clips[name])return;if(name.includes('Turn_')){queue=[];beginTurn(name.includes('_L')?Math.PI/2:-Math.PI/2);return;}if(name==='Sit_M_Start'||name==='Sit_Stand'||name==='Sit_M_End'){chairVisit();return;}let a=play(name,{fade:.25});phase={kind:'clip',start:t,duration:a.duration};mode='preview';manual=true;}
 async function load(){let id=++serial;ready=false;$('#loading').hidden=false;$('#reloadmodel').hidden=true;try{let r=await fetch('./assets/clips.json',{cache:'no-cache',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(45000)}:{})});if(!r.ok)throw Error('Missing clips.json');let md=await r.json();let gltf=await loadModel190(new GLTFLoader());if(id!==serial){dispose(gltf.scene);return;}if(model){fadeCount=0;fadingActions.fill(null);mixer.stopAllAction();mixer.uncacheRoot(model);base.remove(model);dispose(model)}model=gltf.scene;meta=md;model.scale.setScalar(SCALE);base.add(model);faceMeshes=[];faceBindings.length=0;head=null;model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true; // animation bounds differ from bind pose
- }if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!m)continue;if(m.map){m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.map.minFilter=T.LinearMipmapLinearFilter;}if(m.normalMap)m.normalMap.anisotropy=2;if(m.name==='Face'){m.roughness=.66;m.emissive.setRGB(.012,.008,.006);m.emissiveMap=m.map;}else if(m.name==='Eye'){m.roughness=.24;m.emissive.setRGB(.022,.017,.010);m.emissiveMap=m.map;}else if(['Bangs','Hair'].includes(m.name)){m.roughness=.48;}else{m.roughness=.65;}applyFaceRender(m);m.needsUpdate=true;}}if(o.morphTargetDictionary){faceMeshes.push(o);for(const [name,index] of Object.entries(o.morphTargetDictionary))faceBindings.push({name,index,values:o.morphTargetInfluences});}if(o.name==='Bip001Head')head=o;});bodyPerformance230=
+ }if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!m)continue;if(m.map){m.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());m.map.minFilter=T.LinearMipmapLinearFilter;}if(m.normalMap)m.normalMap.anisotropy=2;if(m.name==='Face'){m.roughness=.66;m.emissive.setRGB(.012,.008,.006);m.emissiveMap=m.map;}else if(m.name==='Eye'){m.roughness=.24;m.emissive.setRGB(.022,.017,.010);m.emissiveMap=m.map;}else if(['Bangs','Hair'].includes(m.name)){m.roughness=.48;}else{m.roughness=.65;}applyFaceRender(m);m.needsUpdate=true;}}if(o.morphTargetDictionary){faceMeshes.push(o);for(const [name,index] of Object.entries(o.morphTargetDictionary))faceBindings.push({name,index,values:o.morphTargetInfluences});}if(o.name==='Bip001Head')head=o;});bodyPerformance230=
  new BodyPerformance230(T,model,base);
  
   mixer=new T.AnimationMixer(model);clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a]));if(!clips.Stand1||!clips.Walk_F||!clips.Stand1_Turn_L90D)throw Error('Required animation clips missing');pos={x:0,z:2.25,h:0};base.position.set(pos.x,0,pos.z);shadow.position.set(pos.x,.014,pos.z);ready=true;base.visible=false;shadow.visible=false;idle();$('#loading').hidden=true;$('#reloadmodel').hidden=true;$('#entry').hidden=false;$('#riginfo').textContent=`V2.1 · Fixed mobile / autonomous NPC · ${gltf.animations.length} authored clips · ${faceMeshes.length} facial mesh groups. Original character: Kuro Games · unofficial project.`;}catch(e){console.error(e);ready=false;$('#loadtext').textContent='Could not prepare character: '+e.message;$('#reloadmodel').hidden=false;}}
@@ -430,41 +439,66 @@ $('#worldangle240').onclick=()=>{
  $('#panel').hidden=true;
 };
 
-player250=new Player250({
- scene,
- camera,
- canvas,
 
- npc:()=>pos,
-
- seatFree:()=>(
-  !['sit','seated','rise'].includes(
-   phase?.kind
-  )&&
-  command242!=='sit'&&
-  !queue.some(q=>q.kind==='sit')
- ),
-
- talk:()=>{
-  $('#panel').hidden=false;
-  $('#msg').focus();
- },
-
- cameraMode:()=>{
-  closeView=false;
-  $('#faceview').textContent='Face close-up';
-  layout();
- }
-});
-
-for(const id of [
- 'worldangle240','faceview','view'
-]){
- document.getElementById(id)
- ?.addEventListener('click',()=>{
-  player250.follow=false;
- });
+function cameraNormal260(){
+ closeView=false;
+ wide=false;
+ $('#faceview').textContent='Face close-up';
+ $('#view').textContent='Expanded view';
 }
+
+function rotate260(delta){
+
+ let yaw=orbit240*Math.PI/2+delta;
+
+ yaw=Math.atan2(
+  Math.sin(yaw),Math.cos(yaw)
+ );
+
+ if(Math.abs(pos.x)<1.1&&pos.z<-.6)
+  yaw=T.MathUtils.clamp(yaw,-1.15,1.15);
+
+ orbit240=yaw/(Math.PI/2);
+}
+
+$('#camLeft260').onclick=()=>{
+ rotate260(-Math.PI/6);
+};
+
+$('#camRight260').onclick=()=>{
+ rotate260(Math.PI/6);
+};
+
+$('#camNear260').onclick=()=>{
+ const old=closeView?.85:wide?5.2:camDist260;
+ cameraNormal260();
+ camDist260=Math.max(1.1,old-.45);
+};
+
+$('#camFar260').onclick=()=>{
+ const old=closeView?.85:wide?5.2:camDist260;
+ cameraNormal260();
+ camDist260=Math.min(5.8,old+.45);
+};
+
+$('#camFace260').onclick=()=>{
+ const active=closeView;
+ cameraNormal260();
+
+ closeView=!active;
+
+ if(closeView){
+  orbit240=pos.h/(Math.PI/2);
+ }else{
+  camDist260=3;
+ }
+};
+
+$('#camHD260').onclick=()=>{
+ const hd=quality!=='high';
+ setQuality(hd?'high':'auto');
+ $('#camHD260').textContent=hd?'HD':'SD';
+};
 
 initVoice190();initAI200();
 env.setClock('auto');director.proactive=true;$('#stopspeech').onclick=()=>{stopVoice190();speaking=false;speech=null;};$('#reloadmodel').onclick=()=>location.reload();$('#enter').onclick=enter190;$('#exit').onclick=exit190;$('#menu').onclick=()=>{const p=$('#panel');p.hidden=!p.hidden;if(!p.hidden)p.scrollTop=0;};$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('Fullscreen is not available in this browser.')}};$('#rotate').onclick=rotateMode;$('#view').onclick=()=>{closeView=false;$('#faceview').textContent='Face close-up';wide=!wide;$('#view').textContent=wide?'Normal view':'Expanded view';layout()};$('#faceview').onclick=()=>{closeView=!closeView;$('#faceview').textContent=closeView?'Exit close-up':'Face close-up';$('#panel').hidden=true;};
@@ -583,15 +617,11 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){pre
  sceneTime+=dt;lightAcc+=dt;if(lightAcc>=.05||!world){atmos.step(lightAcc);world=env(lightAcc,sceneTime,atmos.light);lights(world);lightAcc=0;}
 env.animateWater(sceneTime);
 
-player250?.step(
- dt,
- entered&&!cinema,
- entered&&!cinema&&$('#panel').hidden
-);
+
 
 cameraStep(dt);
 
- if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/(isUltra()?budget.shadowHz:24)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}renderer.render(scene,camera);count++;
+ if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/(isUltra()?budget.shadowHz:12)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}renderer.render(scene,camera);count++;
  if(now-stat>1200){const fps=Math.round(count*1000/(now-stat));fpsEl.textContent=`${fps} FPS`;count=0;stat=now;maxFrame=hitches=0;
  if(isUltra()){const old=budget.level;budget.sample(fps);if(old!==budget.level){env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);}}
  }}
