@@ -39,7 +39,11 @@ const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_S
 function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?2350000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.8:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 function qualityCap(q){
  const cap=baseQualityCap270(q);
- return Math.min(cap,Math.max(.42,cap*adaptive270.scale));
+ const scale=quality==='high'
+ ?Math.max(.70,adaptive270.scale)
+ :adaptive270.scale;
+
+ return Math.min(cap,Math.max(.42,cap*scale));
 }
 function applyBudget270(){
  const next=qualityCap(quality);
@@ -51,7 +55,7 @@ function setShadows(enabled,size=1024){renderer.shadowMap.enabled=enabled;render
 function setQuality(q){quality=['auto','low','high','ultra','ultrafixed'].includes(q)?q:'auto';budget.reset();adaptive270.reset();ratio=qualityCap(quality);setShadows(quality==='high'||isUltra(),isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:.98;resize();}setQuality('high');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
 const faceAim=new T.Vector3(),faceCam=new T.Vector3(),smoothAim=new T.Vector3(0,1.15,0),front=new T.Vector3();
 
-let camDist260=3.0;
+let camDist260=2.75;
 
 function cameraStep(dt){
 
@@ -505,7 +509,7 @@ $('#camFace260').onclick=()=>{
  if(closeView){
   orbit240=pos.h/(Math.PI/2);
  }else{
-  camDist260=3;
+  camDist260=2.75;
  }
 };
 
