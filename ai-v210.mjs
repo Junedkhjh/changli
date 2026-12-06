@@ -18,7 +18,7 @@ try{
 const {error}=await client.auth.signInWithOAuth({
 provider:'google',
 options:{
-redirectTo:'https://swz-changli.pages.dev/',
+redirectTo:'https://swz-changli-v32.pages.dev/',
 queryParams:{prompt:'select_account'}
 }
 });
