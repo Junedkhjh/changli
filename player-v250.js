@@ -245,32 +245,54 @@ async function loadRover(){
     );
     normal.flipY=false;
     normal.colorSpace=T.NoColorSpace;
-    normal.anisotropy=2;
+    normal.anisotropy=4;
 
     material.normalMap=normal;
-    material.normalScale.set(.65,.65);
-    material.roughness=.64;
+    material.normalScale.set(.82,.82);
+    material.roughness=.58;
+    material.metalness=.03;
+    material.envMapIntensity=.64;
    }
 
    if(name==='Face'){
-    material.roughness=.82;
+    material.roughness=.88;
+    material.metalness=0.0;
+    material.envMapIntensity=.42;
     material.emissiveMap=map;
-    material.emissive.setRGB(.12,.09,.075);
+    material.emissive.setRGB(.09,.07,.055);
    }
 
    if(name==='Hair'){
-    material.roughness=.55;
+    material.roughness=.42;
+    material.metalness=.02;
+    material.envMapIntensity=.72;
     material.emissiveMap=map;
-    material.emissive.setRGB(.045,.045,.05);
+    material.emissive.setRGB(.035,.04,.05);
+    material.side=T.DoubleSide;
    }
 
    if(name==='Eyes'){
-    material.roughness=.32;
+    material.roughness=.18;
+    material.metalness=0.0;
+    material.envMapIntensity=.95;
     material.emissiveMap=map;
-    material.emissive.setRGB(.18,.15,.09);
+    material.emissive.setRGB(.24,.18,.07);
    }
 
-   material.needsUpdate=true;
+   
+   if(/glove|coat|jacket|belt|bag|boot|shoe/i.test(name)){
+    material.roughness=Math.min(material.roughness ?? .7,.52);
+    material.metalness=Math.max(material.metalness ?? 0,.04);
+    material.envMapIntensity=Math.max(material.envMapIntensity ?? .3,.68);
+   }
+
+   if(/metal|chain|ring|ornament|acc|deco/i.test(name)){
+    material.roughness=.34;
+    material.metalness=.42;
+    material.envMapIntensity=.95;
+   }
+
+material.needsUpdate=true;
    return material;
   })
  );
