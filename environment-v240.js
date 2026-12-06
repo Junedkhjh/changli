@@ -111,8 +111,33 @@ export function courtyard(scene){
    old.dispose();
   }
 
-  if(!batches.has(m))batches.set(m,[]);
-  batches.get(m).push(g);
+  // Spatial batches: material + world cell.
+  const CELL=4.0;
+
+  g.computeBoundingBox();
+
+  const b=g.boundingBox;
+
+  const cx=(b.min.x+b.max.x)*.5;
+  const cz=(b.min.z+b.max.z)*.5;
+
+  const large=
+   b.max.x-b.min.x>CELL||
+   b.max.z-b.min.z>CELL;
+
+  const cell=large?'large':
+   Math.floor(cx/CELL)+':' +
+   Math.floor(cz/CELL);
+
+  if(!batches.has(m))
+   batches.set(m,new Map());
+
+  const cells=batches.get(m);
+
+  if(!cells.has(cell))
+   cells.set(cell,[]);
+
+  cells.get(cell).push(g);
  }
 
  const box=(w,h,d,x,y,z,m,ry=0)=>
@@ -768,7 +793,8 @@ for(const s of [-1,1]){
 
 // MERGE STATIC GEOMETRY
 
- for(const [m,list] of batches){
+ for(const [m,cells] of batches){
+ for(const [cell,list] of cells){
 
   const geo=mergeGeometries(list,false);
 
@@ -778,11 +804,22 @@ for(const s of [-1,1]){
 
   list.forEach(g=>g.dispose());
 
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+
   const o=new T.Mesh(geo,m);
+
+  o.name='Spatial batch '+cell;
+  o.frustumCulled=true;
+
+  // Static architecture does not move.
+  o.updateMatrix();
+  o.matrixAutoUpdate=false;
   o.castShadow=m!==glow;
   o.receiveShadow=m!==glow;
 
   G.add(o);
+ }
  }
 
  // ANIMATED GOLDEN OCEAN
