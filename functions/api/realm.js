@@ -1,3 +1,4 @@
+import {externalChat,externalVoice} from './external-ai.mjs';
 
 function serviceError(e){
  const m=String(e?.message||'');
@@ -31,7 +32,7 @@ async function take(db,scope,kind,cap){const day=new Date().toISOString().slice(
 const escapeXML=s=>s.replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[x]));
 export async function onRequestPost({request,env}){
  const origin=request.headers.get('Origin');if(origin&&origin!==new URL(request.url).origin)return json({error:'Origin not allowed'},403);
- if(!env.DB||!env.AI||!configured(cfg(env)))return json({error:'Owner setup pending'},503);
+ if(!env.DB||!configured(cfg(env)))return json({error:'Owner setup pending'},503);
  let u,d;try{u=await user(request,env);if(!u)return json({error:'Please sign in again'},401);d=await parse(request);}catch{return json({error:'Authentication or request failed'},400);}if(!d||typeof d!=='object')return json({error:'Invalid request'},400);
  const uid=u.id;try{
   if(d.type==='profile')return json(await profile(env.DB,uid));
@@ -52,7 +53,16 @@ export async function onRequestPost({request,env}){
      '@cf/meta/llama-3.1-8b-instruct-fast'
    ];
 
+   if(env.CHAT_API_URL&&env.CHAT_API_KEY){
+    try{
+     reply=await externalChat(env,messages);
+    }catch(e){
+     reason=e.message;
+    }
+   }
+
    for(const model of models){
+     if(reply||!env.AI)break;
      try{
        const r=await env.AI.run(model,{
          messages,
@@ -114,7 +124,17 @@ export async function onRequestPost({request,env}){
    });
 
   }
-  if(!hindi){
+  if(env.TTS_API_URL&&env.TTS_API_KEY){
+   try{
+    return await externalVoice(
+     env,d.text.trim(),hindi
+    );
+   }catch(e){
+    console.warn('External voice unavailable',e.message);
+   }
+  }
+
+  if(!hindi&&env.AI){
    try{
     const stream=await env.AI.run(
      '@cf/deepgram/aura-2-en',{
