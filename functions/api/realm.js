@@ -30,36 +30,36 @@ export async function onRequestPost({request,env}){
    const messages=[{role:'system',content:SYSTEM+(hindi?' Reply in Hindi Devanagari.':' Reply in English.')+' Optional broad interests: '+(p.enabled?p.topics.join(', '):'none')+'.'},...history,{role:'user',content:d.text.trim()}];
 
 
-   const model =
-     '@cf/ibm-granite/granite-4.0-h-micro';
-
-   const r = await env.AI.run(model,{
-     messages,
-     max_tokens:160,
-     temperature:0.7,
-     stream:false
-   });
-
-   const candidates=[
-     r?.response,
-     r?.choices?.[0]?.message?.content,
-     r?.result?.response
+   let reply='';
+   const models=[
+     '@cf/ibm-granite/granite-4.0-h-micro',
+     '@cf/meta/llama-3.1-8b-instruct-fast'
    ];
 
-   let reply=candidates.find(
-     x=>typeof x==='string'&&x.trim()
-   );
+   for(const model of models){
+     try{
+       const r=await env.AI.run(model,{
+         messages,
+         max_tokens:160,
+         temperature:0.7,
+         stream:false
+       });
 
-   if(!reply){
-     console.warn('Granite empty output',{
-       keys:Object.keys(r||{}),
-       finish:r?.choices?.[0]?.finish_reason
-     });
+       reply=[
+         r?.response,
+         r?.choices?.[0]?.message?.content,
+         r?.result?.response
+       ].find(x=>typeof x==='string'&&x.trim())||'';
 
-     return json({
-       error:'Granite returned empty output'
-     },502);
+       if(reply)break;
+     }catch(e){
+       console.error('AI fallback',model,e.message);
+     }
    }
+
+   if(!reply)return json({
+     error:'AI providers unavailable'
+   },503);
 
    reply=reply.trim().slice(0,300);
 
@@ -99,6 +99,29 @@ export async function onRequestPost({request,env}){
 
   }
   if(hindi){const region=env.SPEECH_REGION||'';if(!env.SPEECH_KEY||!/^[-a-z0-9]+$/.test(region))return json({error:'Hindi neural speech not configured'},503);const ssml=`<speak version="1.0" xml:lang="hi-IN"><voice name="hi-IN-SwaraNeural">${escapeXML(d.text.trim())}</voice></speak>`;const r=await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,{method:'POST',headers:{'Ocp-Apim-Subscription-Key':env.SPEECH_KEY,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'},body:ssml});if(!r.ok||!r.body)return json({error:'Hindi speech unavailable'},503);return new Response(r.body,{headers:{...H,'Content-Type':'audio/mpeg'}});}
-  const stream=await env.AI.run('@cf/deepgram/aura-2-en',{text:d.text.trim(),speaker:'luna',encoding:'mp3'});if(!(stream instanceof ReadableStream))return json({error:'Voice provider returned invalid audio'},502);return new Response(stream,{headers:{...H,'Content-Type':'audio/mpeg'}});
+  for(const model of [
+   '@cf/deepgram/aura-2-en',
+   '@cf/deepgram/aura-1'
+  ]){
+   try{
+    const stream=await env.AI.run(model,{
+     text:d.text.trim(),
+     speaker:'luna',
+     encoding:'mp3'
+    });
+
+    if(stream instanceof ReadableStream){
+     return new Response(stream,{
+      headers:{...H,'Content-Type':'audio/mpeg'}
+     });
+    }
+   }catch(e){
+    console.error('Voice fallback',model,e.message);
+   }
+  }
+
+  return json({
+   error:'Voice providers unavailable'
+  },503);
  }catch(e){console.error('Realm request failed',d.type,e?.name,e?.message?.slice(0,180));return json({error:'Service unavailable; try again later'},503);}
 }
