@@ -1,9 +1,11 @@
 
 import * as T from 'three';
+import {BackgroundLOD270,bakeFloor270} from './render-v270.mjs';
 import {mergeGeometries} from
  'three/addons/utils/BufferGeometryUtils.js';
 
 export function courtyard(scene){
+ const lod270=new BackgroundLOD270();
 
  const G=new T.Group();
  G.name='Golden Sanctuary V2.4';
@@ -71,10 +73,11 @@ export function courtyard(scene){
  const stoneTex=stoneTexture('#b6a68c');
  const tealTex=stoneTexture('#52696b');
 
+ const materialCache270=new Map();
  function mat(color,opts={}){
-  return new T.MeshStandardMaterial({
-   color,roughness:.78,...opts
-  });
+  const id=JSON.stringify([color,Object.keys(opts).sort().map(k=>[k,opts[k]?.isTexture?opts[k].uuid:opts[k]])]);
+  if(!materialCache270.has(id))materialCache270.set(id,new T.MeshStandardMaterial({color,roughness:.78,...opts}));
+  return materialCache270.get(id);
  }
 
  const stone=mat(0xe0d3bd,{map:stoneTex});
@@ -97,19 +100,19 @@ export function courtyard(scene){
  const dummy=new T.Object3D();
 
  function add(g,m,x=0,y=0,z=0,
-              rx=0,ry=0,rz=0){
+              rx=0,ry=0,rz=0,low=null,optional=false){
 
   dummy.position.set(x,y,z);
   dummy.rotation.set(rx,ry,rz);
   dummy.updateMatrix();
 
-  g.applyMatrix4(dummy.matrix);
-
-  if(g.index){
-   const old=g;
-   g=g.toNonIndexed();
-   old.dispose();
+  function bake(geo){
+   geo.applyMatrix4(dummy.matrix);
+   if(geo.index){const original=geo;geo=geo.toNonIndexed();original.dispose();}
+   return geo;
   }
+  g=bake(g);
+  if(low)low=bake(low);
 
   // Spatial batches: material + world cell.
   const CELL=4.0;
@@ -137,32 +140,33 @@ export function courtyard(scene){
   if(!cells.has(cell))
    cells.set(cell,[]);
 
-  cells.get(cell).push(g);
+  cells.get(cell).push({high:g,low,optional});
  }
 
- const box=(w,h,d,x,y,z,m,ry=0)=>
-  add(new T.BoxGeometry(w,h,d),
-   m,x,y,z,0,ry,0);
-
- const cyl=(a,b,h,x,y,z,m,n=12)=>
-  add(new T.CylinderGeometry(a,b,h,n),
-   m,x,y,z);
-
+ const repeated270=new Map();
+ const pillarPositions270=[];
+ function primitive270(key,make,makeLow,m,x,y,z,rx=0,ry=0,rz=0,optional=false){
+  // Four broad sectors keep instancing useful without merging the whole world.
+  const sector=(x<0?'L':'R')+(z<Z?'B':'F');
+  const id=m.uuid+'|'+key+'|'+sector;
+  let entry=repeated270.get(id);
+  if(!entry){entry={make,makeLow,m,optional,transforms:[]};repeated270.set(id,entry);}
+  entry.transforms.push([x,y,z,rx,ry,rz]);
+ }
+ const box=(w,h,d,x,y,z,m,ry=0)=>primitive270(
+  ['box',w,h,d].join(','),()=>new T.BoxGeometry(w,h,d),null,m,x,y,z,0,ry,0);
+ const cyl=(a,b,h,x,y,z,m,n=12)=>primitive270(
+  ['cyl',a,b,h,n].join(','),()=>new T.CylinderGeometry(a,b,h,n),
+  n>8?()=>new T.CylinderGeometry(a,b,h,Math.max(6,Math.round(n/2))):null,m,x,y,z);
  function ring(r,t,x,y,z,m){
-  add(new T.TorusGeometry(r,t,5,64),
-   m,x,y,z,PI/2);
+  primitive270(['ring',r,t].join(','),()=>new T.TorusGeometry(r,t,5,64),
+   ()=>new T.TorusGeometry(r,t,4,24),m,x,y,z,PI/2,0,0,r<.12);
  }
-
  function tube(points,r,m){
-
-  const curve=new T.CatmullRomCurve3(
-   points.map(p=>new T.Vector3(...p))
-  );
-
-  add(new T.TubeGeometry(
-   curve,Math.min(40,points.length*3),
-   r,5,false
-  ),m);
+  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  const n=Math.min(40,points.length*3);
+  add(new T.TubeGeometry(curve,n,r,5,false),m,0,0,0,0,0,0,
+   new T.TubeGeometry(curve,Math.max(4,Math.ceil(n*.55)),r,4,false));
  }
 
  // GOLDEN CLOUD SKY
@@ -384,14 +388,15 @@ export function courtyard(scene){
  ];
 
  function lathe(p,m,x,z){
-  add(new T.LatheGeometry(
-   p.map(v=>new T.Vector2(...v)),16
-  ),m,x,0,z);
+  const profile=p.map(v=>new T.Vector2(...v));
+  primitive270('lathe:'+JSON.stringify(p),()=>new T.LatheGeometry(profile,16),
+   ()=>new T.LatheGeometry(profile,8),m,x,0,z);
  }
 
  function pillar(a){
 
   const [x,z]=at(a);
+  pillarPositions270.push([x,z]);
 
   box(.93,.16,.91,x,.08,z,stone);
   box(.78,.10,.76,x,.21,z,gold);
@@ -791,36 +796,49 @@ for(const s of [-1,1]){
 }
 
 
-// MERGE STATIC GEOMETRY
-
+ // Build repeated primitives and spatial batches once, before rendering.
+ bakeFloor270(floorTex,sun,R,Z,pillarPositions270);
+ for(const entry of repeated270.values()){
+  const {make,makeLow,m,optional,transforms}=entry;
+  if(transforms.length<3){
+   // Small groups are merged with other nearby geometry instead of adding draw calls.
+   for(const a of transforms)add(make(),m,...a,makeLow?makeLow():null,optional);
+   continue;
+  }
+  const high=make(),low=makeLow?makeLow():null;
+  const mesh=new T.InstancedMesh(high,m,transforms.length);
+  for(let i=0;i<transforms.length;i++){
+   const [x,y,z,rx,ry,rz]=transforms[i];
+   dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  mesh.computeBoundingSphere();
+  if(low){
+   const highSphere=mesh.boundingSphere.clone();
+   mesh.geometry=low;mesh.computeBoundingSphere();
+   mesh.boundingSphere.union(highSphere);mesh.geometry=high;
+  }
+  mesh.name='Instanced architecture';mesh.frustumCulled=true;
+  mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.matrixAutoUpdate=false;G.add(mesh);
+  lod270.add(mesh,high,low,{optional});
+ }
+ repeated270.clear();
  for(const [m,cells] of batches){
- for(const [cell,list] of cells){
-
-  const geo=mergeGeometries(list,false);
-
-  if(!geo)throw Error(
-   'Environment geometry merge failed'
-  );
-
-  list.forEach(g=>g.dispose());
-
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-
-  const o=new T.Mesh(geo,m);
-
-  o.name='Spatial batch '+cell;
-  o.frustumCulled=true;
-
-  // Static architecture does not move.
-  o.updateMatrix();
-  o.matrixAutoUpdate=false;
-  o.castShadow=m!==glow;
-  o.receiveShadow=m!==glow;
-
-  G.add(o);
+  for(const [cell,list] of cells){
+   const high=mergeGeometries(list.map(e=>e.high),false);
+   const low=list.some(e=>e.low)?mergeGeometries(list.map(e=>e.low||e.high),false):null;
+   if(!high||(list.some(e=>e.low)&&!low))throw Error('Environment LOD merge failed');
+   for(const e of list){e.high.dispose();if(e.low)e.low.dispose();}
+   high.computeBoundingSphere();if(low)low.computeBoundingSphere();
+   const mesh=new T.Mesh(high,m);mesh.name='Spatial batch '+cell;
+   mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=false;
+   mesh.updateMatrix();mesh.matrixAutoUpdate=false;G.add(mesh);
+   lod270.add(mesh,high,low,{optional:list.every(e=>e.optional)});
+  }
  }
- }
+ batches.clear();
 
  // ANIMATED GOLDEN OCEAN
 
@@ -906,6 +924,14 @@ for(const s of [-1,1]){
 
  tick.setClock=()=>{};
  tick.setDetail=()=>{};
+ tick.updateLOD=(camera,time,tier)=>lod270.update(camera,time,tier);
+ tick.useCompressedClouds=async(loader)=>{
+  const compressed=await loader.loadAsync('./assets/world/clouds.ktx2');
+  compressed.wrapS=compressed.wrapT=T.RepeatWrapping;
+  compressed.colorSpace=T.NoColorSpace;
+  skyMat.uniforms.clouds.value=compressed;
+  // Keep the original PNG/JPG fallback alive in case its asynchronous load is still running.
+ };
  tick.setReflectionHz=()=>{};
  tick.setReflectionSize=()=>{};
  tick.invalidateReflection=()=>{};
