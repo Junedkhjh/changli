@@ -114,30 +114,67 @@ export async function onRequestPost({request,env}){
    });
 
   }
-  if(hindi){const region=env.SPEECH_REGION||'';if(!env.SPEECH_KEY||!/^[-a-z0-9]+$/.test(region))return json({error:'Hindi neural speech not configured'},503);const ssml=`<speak version="1.0" xml:lang="hi-IN"><voice name="hi-IN-SwaraNeural">${escapeXML(d.text.trim())}</voice></speak>`;const r=await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,{method:'POST',headers:{'Ocp-Apim-Subscription-Key':env.SPEECH_KEY,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'},body:ssml});if(!r.ok||!r.body)return json({error:'Hindi speech unavailable'},503);return new Response(r.body,{headers:{...H,'Content-Type':'audio/mpeg'}});}
-  for(const model of [
-   '@cf/deepgram/aura-2-en',
-   '@cf/deepgram/aura-1'
-  ]){
+  if(!hindi){
    try{
-    const stream=await env.AI.run(model,{
-     text:d.text.trim(),
-     speaker:'luna',
-     encoding:'mp3'
-    });
-
-    if(stream instanceof ReadableStream){
-     return new Response(stream,{
-      headers:{...H,'Content-Type':'audio/mpeg'}
+    const stream=await env.AI.run(
+     '@cf/deepgram/aura-2-en',{
+      text:d.text.trim(),
+      speaker:'luna',
+      encoding:'mp3'
      });
-    }
+
+    if(stream instanceof ReadableStream)
+     return new Response(stream,{
+      headers:{
+       ...H,'Content-Type':'audio/mpeg',
+       'X-TTS-Provider':'Cloudflare Luna'
+      }
+     });
    }catch(e){
-    console.error('Voice fallback',model,e.message);
+    console.warn('Luna unavailable',e.name);
+   }
+  }
+
+  const region=env.SPEECH_REGION||'';
+
+  if(env.SPEECH_KEY&&/^[-a-z0-9]+$/.test(region)){
+   try{
+    const lang=hindi?'hi-IN':'en-US';
+    const voice=hindi?'hi-IN-SwaraNeural':'en-US-JennyNeural';
+
+    const ssml=`<speak version="1.0" xml:lang="${lang}"><voice name="${voice}">${escapeXML(d.text.trim())}</voice></speak>`;
+
+    const r=await fetch(
+     `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
+     {
+      method:'POST',
+      headers:{
+       'Ocp-Apim-Subscription-Key':env.SPEECH_KEY,
+       'Content-Type':'application/ssml+xml',
+       'X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'
+      },
+      body:ssml,
+      signal:AbortSignal.timeout(12000)
+     });
+
+    if(r.ok&&r.body)
+     return new Response(r.body,{
+      headers:{
+       ...H,'Content-Type':'audio/mpeg',
+       'X-TTS-Provider':'Azure Neural'
+      }
+     });
+
+    return json({
+     error:'Azure neural voice HTTP '+r.status
+    },503);
+   }catch(e){
+    return json({error:'Azure neural voice unavailable'},503);
    }
   }
 
   return json({
-   error:'Voice providers unavailable'
+   error:'Luna unavailable; Azure backup not configured'
   },503);
  }catch(e){console.error('Realm request failed',d.type,e?.name,e?.message?.slice(0,180));return json({error:serviceError(e)},503);}
 }
