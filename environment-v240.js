@@ -7,6 +7,9 @@ import {mergeGeometries} from
 
 export function courtyard(scene){
  const lod270=new ClusterLOD280();
+ let cacheRev290=0;
+ const mode290=new URLSearchParams(location.search).get('fncp');
+ const tone290=mode290==='focus'||mode290==='cache';
 
  const G=new T.Group();
  G.name='Golden Sanctuary V2.4';
@@ -179,7 +182,7 @@ export function courtyard(scene){
  // GOLDEN CLOUD SKY
 
  const cloudMap=new T.TextureLoader().load(
-  './assets/world/clouds.jpg'
+  './assets/world/clouds.jpg',()=>{cacheRev290++;}
  );
 
  cloudMap.wrapS=cloudMap.wrapT=T.RepeatWrapping;
@@ -254,7 +257,8 @@ export function courtyard(scene){
      smoothstep(.998,.9996,s)*1.8;
 
     gl_FragColor=vec4(col,1.);
-    #include <colorspace_fragment>
+    ${tone290?'#include <tonemapping_fragment>':''}
+  #include <colorspace_fragment>
    }
   `
  });
@@ -904,7 +908,8 @@ for(const s of [-1,1]){
     col+=(a+b)*.013;
 
     gl_FragColor=vec4(col,1.);
-    #include <colorspace_fragment>
+    ${tone290?'#include <tonemapping_fragment>':''}
+  #include <colorspace_fragment>
    }
   `
  });
@@ -937,11 +942,13 @@ for(const s of [-1,1]){
  tick.setDetail=()=>{};
  tick.updateLOD=(camera,time,tier)=>lod270.update(camera,time,tier);
  tick.clusterStats=lod270;
+ tick.cacheRoot=G;tick.cacheSky=sky;
+ tick.cacheRevision=()=>cacheRev290;
  tick.useCompressedClouds=async(loader)=>{
   const compressed=await loader.loadAsync('./assets/world/clouds.ktx2');
   compressed.wrapS=compressed.wrapT=T.RepeatWrapping;
   compressed.colorSpace=T.NoColorSpace;
-  skyMat.uniforms.clouds.value=compressed;
+  skyMat.uniforms.clouds.value=compressed;cacheRev290++;
   // Keep the original PNG/JPG fallback alive in case its asynchronous load is still running.
  };
  tick.setReflectionHz=()=>{};
