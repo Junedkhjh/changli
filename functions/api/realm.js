@@ -39,9 +39,33 @@ async function profile(db,uid){
 await db.prepare('INSERT OR IGNORE INTO realm_profiles(uid,enabled,topics) VALUES(?,1,?)').bind(uid,'[]').run();
 const p=await db.prepare('SELECT enabled,topics FROM realm_profiles WHERE uid=?').bind(uid).first();let topics=[];try{topics=JSON.parse(p?.topics||'[]').filter(t=>Object.hasOwn(categories,t));}catch{}return {enabled:!!p?.enabled,topics};}
 async function save(db,uid,p){await db.prepare('INSERT INTO realm_profiles(uid,enabled,topics) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET enabled=excluded.enabled,topics=excluded.topics').bind(uid,p.enabled?1:0,JSON.stringify(p.topics)).run();}
-async function take(db,scope,kind,cap){const day=new Date().toISOString().slice(0,10);const r=await db.prepare('INSERT INTO realm_quota(day,scope,kind,n) VALUES(?,?,?,1) ON CONFLICT(day,scope,kind) DO UPDATE SET n=n+1 WHERE n<? RETURNING n').bind(day,scope,kind,cap).first();return !!r;}
+async function take(db,scope,kind,cap,day=new Date().toISOString().slice(0,10)){const r=await db.prepare('INSERT INTO realm_quota(day,scope,kind,n) VALUES(?,?,?,1) ON CONFLICT(day,scope,kind) DO UPDATE SET n=n+1 WHERE n<? RETURNING n').bind(day,scope,kind,cap).first();return !!r;}
 const escapeXML=s=>s.replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[x]));
-export async function onRequestPost({request,env}){
+export async function onRequestPost(context){
+    const quota={held:[]};
+    let response;
+
+    try {
+      response=await handlePost(context,quota);
+      return response;
+    } finally {
+      if(!response?.ok && quota.held.length){
+        try {
+          await context.env.DB.batch(
+            quota.held.map(x =>
+              context.env.DB.prepare(
+                'UPDATE realm_quota SET n=MAX(n-1,0) WHERE day=? AND scope=? AND kind=?'
+              ).bind(x.day,x.scope,x.kind)
+            )
+          );
+        } catch(e){
+          console.error('Quota refund failed');
+        }
+      }
+    }
+  }
+
+  async function handlePost({request,env},quota){
  const origin=request.headers.get('Origin');if(origin&&origin!==new URL(request.url).origin)return json({error:'Origin not allowed'},403);
  if(!env.DB||!configured(cfg(env)))return json({error:'Owner setup pending'},503);
  let u,d;try{u=await user(request,env);if(!u)return json({error:'Please sign in again'},401);d=await parse(request);}catch{return json({error:'Authentication or request failed'},400);}if(!d||typeof d!=='object')return json({error:'Invalid request'},400);
@@ -50,7 +74,22 @@ export async function onRequestPost({request,env}){
   if(d.type==='memory'){const p=await profile(env.DB,uid);if(typeof d.enabled==='boolean')p.enabled=d.enabled;if(!p.enabled||d.clear===true)p.topics=[];await save(env.DB,uid,p);return json(p);}
   if(!['chat','voice'].includes(d.type)||typeof d.text!=='string'||!d.text.trim()||d.text.length>(d.type==='chat'?250:450))return json({error:'Invalid message'},400);
   const kind=d.type,cap=kind==='chat'?15:25,global=kind==='chat'?100:150;
-  if(!await take(env.DB,'u:'+uid,kind,cap)||!await take(env.DB,'global',kind,global))return json({error:'Daily AI limit reached'},429);
+  const day=new Date().toISOString().slice(0,10);
+
+  if(!await take(env.DB,'u:'+uid,kind+'_attempt',cap*2,day) ||
+     !await take(env.DB,'global',kind+'_attempt',global*2,day)){
+    return json({error:'Daily attempt limit reached'},429);
+  }
+
+  for(const [scope,limit] of [
+    ['u:'+uid,cap],
+    ['global',global]
+  ]){
+    if(!await take(env.DB,scope,kind,limit,day)){
+      return json({error:'Daily AI limit reached'},429);
+    }
+    quota.held.push({day,scope,kind});
+  }
   const hindi=d.language==='hindi';
   if(kind==='chat'){
    const p=await profile(env.DB,uid);if(p.enabled){const topics=Object.keys(categories).filter(k=>categories[k].test(d.text));p.topics=[...new Set([...p.topics,...topics])].slice(0,5);await env.DB.prepare('UPDATE realm_profiles SET topics=? WHERE uid=? AND enabled=1').bind(JSON.stringify(p.topics),uid).run();}
