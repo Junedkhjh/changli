@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const PI=Math.PI;
 const clamp=T.MathUtils.clamp;
@@ -484,106 +485,48 @@ export class Explorer410{
   this.buildControls();
  }
 
+
  buildAvatar(scene){
 
   this.avatar=new T.Group();
+  this.avatar.name='Kawaii Flying Robot';
 
-  this.avatar.name='SWZ Explorer';
   scene.add(this.avatar);
 
-  const coat=new T.MeshStandardMaterial({
-   color:0x304e63,roughness:.83
-  });
-
-  const dark=new T.MeshStandardMaterial({
-   color:0x18252e,roughness:.9
-  });
-
-  const skin=new T.MeshStandardMaterial({
-   color:0xc7a185,roughness:.9
-  });
-
-  const gold=new T.MeshStandardMaterial({
-   color:0xc5a36b,roughness:.6
-  });
-
-  function part(parent,geometry,mat,x,y,z){
-
-   const mesh=new T.Mesh(geometry,mat);
-
-   mesh.position.set(x,y,z);
-   parent.add(mesh);
-
-   return mesh;
-  }
-
-  part(
-   this.avatar,
-   new T.CylinderGeometry(.19,.15,.48,8),
-   coat,0,1.03,0
-  );
-
-  part(
-   this.avatar,
-   new T.SphereGeometry(.145,12,8),
-   skin,0,1.43,.015
-  );
-
-  part(
-   this.avatar,
-   new T.SphereGeometry(.151,12,8),
-   dark,0,1.49,-.035
-  );
-
-  part(
-   this.avatar,
-   new T.CylinderGeometry(.16,.16,.07,8),
-   gold,0,.81,0
-  );
-
-  this.legs=[];
-  this.arms=[];
-
-  for(const side of [-1,1]){
-
-   const leg=new T.Group();
-
-   leg.position.set(side*.10,.76,0);
-   this.avatar.add(leg);
-
-   part(
-    leg,
-    new T.CylinderGeometry(.075,.064,.58,7),
-    dark,0,-.29,0
-   );
-
-   part(
-    leg,new T.BoxGeometry(.15,.13,.23),
-    dark,0,-.66,.045
-   );
-
-   this.legs.push(leg);
-
-   const arm=new T.Group();
-
-   arm.position.set(side*.22,1.19,0);
-   this.avatar.add(arm);
-
-   part(
-    arm,
-    new T.CylinderGeometry(.065,.052,.45,7),
-    coat,0,-.22,0
-   );
-
-   part(
-    arm,new T.SphereGeometry(.055,8,6),
-    skin,0,-.47,0
-   );
-
-   this.arms.push(arm);
-  }
+  this.robotCore=new T.Group();
+  this.avatar.add(this.robotCore);
 
   this.avatar.visible=false;
+  this.robotTime=0;
+
+  new GLTFLoader().load(
+   './assets/player-robot/robot.glb',
+
+   gltf=>{
+
+    const robot=gltf.scene;
+    const bounds=new T.Box3().setFromObject(robot);
+    const size=bounds.getSize(new T.Vector3());
+    const center=bounds.getCenter(new T.Vector3());
+
+    const scale=1.15/size.y;
+
+    robot.scale.setScalar(scale);
+
+    robot.position.set(
+     -center.x*scale,
+     -bounds.min.y*scale+.35,
+     -center.z*scale
+    );
+
+    this.robotCore.add(robot);
+
+    console.log('Kawaii robot loaded');
+   },
+
+   undefined,
+   e=>console.error('Robot loading failed',e)
+  );
  }
 
  buildControls(){
@@ -931,14 +874,22 @@ export class Explorer410{
    this.walk+=dt*9*this.speed/2.65;
   }
 
-  for(let i=0;i<2;i++){
 
-   const a=Math.sin(this.walk+i*PI)
-    *.48*Math.min(1,this.speed);
+  this.robotTime+=dt;
 
-   this.legs[i].rotation.x=a;
-   this.arms[i].rotation.x=-a*.75;
-  }
+  const rt=this.robotTime;
+  const k=1-Math.exp(-dt*7);
+
+  this.robotCore.position.y=
+   .10+Math.sin(rt*2.4)*.085;
+
+  this.robotCore.rotation.x+=
+   (-Math.hypot(vx,vz)*.14
+   -this.robotCore.rotation.x)*k;
+
+  this.robotCore.rotation.z+=
+   (-mx*.18+Math.sin(rt*1.5)*.035
+   -this.robotCore.rotation.z)*k;
 
   if(this.mode===1){
 
