@@ -144,7 +144,7 @@ export function addAmbientLife342(parent, Z = 2.25) {
       void main() {
         vColor = color;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * (190.0 / -mvPosition.z);
+        gl_PointSize = clamp(aSize * (120.0 / max(.5,-mvPosition.z)),1.0,28.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -165,7 +165,7 @@ export function addAmbientLife342(parent, Z = 2.25) {
   snow.name = 'Snowfall Particles';
   group.add(snow);
 
-  function update(time, nightFactor) {
+  function update(time, nightFactor, snowFactor=1, tier=0) {
     const t = time;
     const night = clamp(nightFactor, 0, 1);
 
@@ -213,9 +213,24 @@ export function addAmbientLife342(parent, Z = 2.25) {
     fireflyGlowGeo.attributes.color.needsUpdate = true;
 
     // snow all around Changli, visible day and night.
-    snowMat.uniforms.uOpacity.value = 0.42 + night * 0.16;
+    snow.visible=snowFactor>.02;
+ snowMat.uniforms.uOpacity.value=
+  (.42+night*.16)*snowFactor;
 
-    for (let i = 0; i < snowCount; i++) {
+ const detail=[1,1,.8,.6,.4][tier]||.4;
+
+ const snowLimit=Math.floor(snowCount*detail);
+
+ snowGeo.setDrawRange(0,snowLimit);
+
+ const flyLimit=Math.floor(fireflyCount*detail);
+
+ fireflyGeo.setDrawRange(0,flyLimit);
+ fireflyGlowGeo.setDrawRange(0,flyLimit);
+
+ if(!snow.visible)return;
+
+    for (let i = 0; i < snowLimit; i++) {
       const b = snowBase[i];
 
       let y = b.y - (t * b.fall + Math.sin(t * 0.8 + b.phase) * 0.08) % 6.6;

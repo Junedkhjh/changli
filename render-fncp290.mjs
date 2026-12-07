@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // FNCP: no learned model or hardware variable-rate shading is required.
-const SCALES = new Float32Array([1, 1, .88, .78, .70]);
+const SCALES = new Float32Array([1, 1, .88, .74, .60]);
 const SHADOW_HZ = new Uint8Array([12, 6, 0, 0, 0]);
 
 export class FrameGovernor290 {

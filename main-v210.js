@@ -7,15 +7,18 @@ import {
 } from './performance-v230.mjs';
 import {applyFaceRender,faceDay} from './material-render-v210.js';
 import * as T from 'three';
+import {WorldAudio400} from './world-v400.mjs?v=400';
+
+const sound400=new WorldAudio400();
 import {makeKTX270} from './render-v270.mjs';
 import {GpuTimer280,FrameMetrics280} from './render-v280.mjs?v=280';
-import {FNCP290,FrameGovernor290,warmFNCP290} from './render-fncp290.mjs?v=290';
+import {FNCP290,FrameGovernor290,warmFNCP290} from './render-fncp290.mjs?v=400';
 import {gazeInto,touchAim,MobileBudget,rootInto,frameDelta} from './performance-v180.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=310';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=343';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=400';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene);
@@ -44,7 +47,7 @@ const query290=new URLSearchParams(location.search);
 const apexEnabled=query290.get('apex')==='1';
 
 const fncp290=new FNCP290(
- renderer,apexEnabled?'off':query290.get('fncp')||'off'
+ renderer,'off'
 );
 
 const apex=apexEnabled?new ApexPulsePipeline(renderer,{
@@ -67,7 +70,7 @@ function qualityCap(q){
 
  const cap=baseQualityCap270(q);
  const scale=quality==='high'
- ?Math.max(.70,adaptive270.scale)
+ ?Math.max(.60,adaptive270.scale)
  :adaptive270.scale;
 
  return Math.min(cap,Math.max(.42,cap*scale));
@@ -433,12 +436,28 @@ function cinemaStep190(){if(cinema==='entry'&&!phase){cinema=null;$('#menu').dis
  if(cinema==='exit-walk'&&!phase)finishExit190();}
 function finishExit190(){cinema='exit-fade';entered=false;idle();$('#enter').disabled=true;$('#subtitle').hidden=true;overlay190(true,()=>{base.visible=false;shadow.visible=false;cinema=null;$('#enter').disabled=false;$('#menu').disabled=false;});}
 const faceBindings=[];const tempQ=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),ex=new T.Euler();
-function headOffset(pitch,yaw,roll){if(!head)return; // parent-space additive offset after authored mixer sampling
+const headQ400=new T.Quaternion();
+let headBone400=null;
+
+function headOffset(pitch,yaw,roll){
+ if(!head)return;
+
+ headQ400.copy(head.quaternion);
+ headBone400=head; // parent-space additive offset after authored mixer sampling
  base.getWorldQuaternion(tempQ);q2.setFromEuler(ex.set(pitch,yaw,roll,'YXZ'));tempQ.multiply(q2).multiply(base.getWorldQuaternion(q3).invert());head.parent.getWorldQuaternion(q2);q3.copy(q2).invert();tempQ.premultiply(q3).multiply(q2);head.quaternion.premultiply(tempQ);}
 let bodyPerformance230=null;
  let lipEnergy230=0;
- function facial(dt){let state=act?.state||'neutral',a=act?.action||'',p=Math.max(0,Math.min(1,(t-actionStart)/Math.max(.01,actionEnd-actionStart))),en=ease(p/.2)*ease((1-p)/.25);if(t>=blinkAt){blinkStart=t;blinkDuration=rand(.13,.23);blinkAt=t+rand(2.7,6.8)}let b=Math.max(0,1-Math.abs((t-blinkStart)/blinkDuration*2-1));if(t>blinkStart+blinkDuration)b=0;
- let tx=t<look.until?look.tx:0,ty=t<look.until?look.ty:0;look.x=damp(look.x,tx,dt,.18);look.y=damp(look.y,ty,dt,.18);let happy=(state==='amused'||state==='greet'||state==='delighted')?en:0,ann=(state==='annoyed'||state==='skeptical')?en:0,sad=state==='concerned'?en:0,surprise=(state==='surprise'||state==='alert')?en:0;
+ function facial(dt){let state=act?.state||'neutral',a=act?.action||'',p=Math.max(0,Math.min(1,(t-actionStart)/Math.max(.01,actionEnd-actionStart))),en=ease(p/.2)*ease((1-p)/.25);if(t>=blinkAt){blinkStart=t;blinkDuration=rand(.13,.23);blinkAt=t+rand(2.7,6.8)}const blinkP=(t-blinkStart)/blinkDuration;
+
+ let b=blinkP<0||blinkP>1?0:
+  blinkP<.42
+   ?T.MathUtils.smoothstep(blinkP,0,.42)
+   :1-T.MathUtils.smoothstep(blinkP,.42,1);
+ let tx=t<look.until?look.tx:
+  .055*Math.sin(t*.63);
+
+ let ty=t<look.until?look.ty:
+  .035*Math.sin(t*.41);look.x=damp(look.x,tx,dt,.18);look.y=damp(look.y,ty,dt,.18);let happy=(state==='amused'||state==='greet'||state==='delighted')?en:0,ann=(state==='annoyed'||state==='skeptical')?en:0,sad=state==='concerned'?en:0,surprise=(state==='surprise'||state==='alert')?en:0;
  const facialBlend=1-Math.exp(-dt/.12);
  face.E_Close=damp(face.E_Close||0,b,dt,.025);
  face.E_Smile_R=(face.E_Smile_R||0)+((happy*.2*(1-b))-(face.E_Smile_R||0))*facialBlend;
@@ -633,12 +652,20 @@ const projectedHead=new T.Vector3();function aimTouch(e,seconds){const r=canvas.
 let lastTap=-10;canvas.addEventListener('pointerdown',e=>{if(!entered||!ready||cinema)return;aimTouch(e,2.3);let repeat=t-lastTap<.65;lastTap=t;if(!repeat&&!phase)director.request('curious','listen');});let lastMove=0;canvas.addEventListener('pointermove',e=>{if(!entered||!ready||cinema||e.timeStamp-lastMove<50)return;lastMove=e.timeStamp;if(e.buttons)aimTouch(e,1.3);});
 let topicNext=0,autoTopic='';const logicArgs={busy:false,topic:'',speechBusy:false};const fpsEl=$('#fps');const debug280=new URLSearchParams(location.search).get('perf')==='1';let prev=performance.now(),stat=prev,count=0,slow=0,fast=0,logicAcc=0,lightAcc=0,maxFrame=0,hitches=0;let world=null;
 function logic(dt){logicArgs.busy=!!phase;if(t>=topicNext){autoTopic=currentTopic210();topicNext=t+30;}logicArgs.topic=autoTopic==='coding'||autoTopic==='editing'?'creative projects':autoTopic;logicArgs.speechBusy=speaking||voiceBusy220()||chatWaiting220;const ev=director.step(dt,logicArgs);if(ev){if(ev.walk){nextWorld=Math.min(nextWorld,t)}else{act=ev;actionStart=t;actionEnd=t+ev.duration;atmos.event(ev.state);if(ev.text)speech={text:ev.text,at:t+.35}}}schedule();attention();}
-function lights(world){const d=world.day;faceDay.value=d;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d;key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
+function lights(world){
+ const w=world.weather||{cloud:0,flash:0};
+ const d=world.day*(1-w.cloud*.35);faceDay.value=d;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d+(w.flash||0);key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
 function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){prev=stat=now;count=0;logicAcc=lightAcc=maxFrame=hitches=0;return;}const cpuStart280=performance.now();const elapsed=Math.max(0,now-prev),dt=frameDelta(elapsed);if(entered)adaptive270.observe(elapsed);prev=now;maxFrame=Math.max(maxFrame,elapsed);if(elapsed>50)hitches++;
  if(ready&&entered){t+=dt;updateWorld();cinemaStep190();if(!cinema&&entered){logicAcc+=dt;if(logicAcc>=.1){logic(logicAcc);logicAcc=0;}if(speech&&t>=speech.at){say(speech.text);speech=null}}base.position.set(pos.x,0,pos.z);base.rotation.y=pos.h;shadow.position.set(pos.x,.014,pos.z);}
  if(ready&&entered){
  
   bodyPerformance230?.restore();
+
+ if(headBone400===head&&head){
+  head.quaternion.copy(headQ400);
+ }
+
+ headBone400=null;
 
  mixer.update(dt);
 
@@ -661,6 +688,26 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){pre
   active:!!act&&mode==='idle'&&
    !phase&&(speaking||t<actionEnd)
  });
+
+ if(bodyPerformance230&&!cinema&&
+   (mode==='idle'||mode==='seated')){
+
+  const rig=bodyPerformance230;
+
+  base.getWorldQuaternion(rig.baseQ);
+
+  const breath=Math.sin(t*TAU/4.3);
+
+  rig.rotate(
+   rig.bones.spine,1,0,0,
+   breath*.011
+  );
+
+  rig.rotate(
+   rig.bones.spine,0,0,1,
+   Math.sin(t*.37)*.007
+  );
+ }
  }
  sceneTime+=dt;lightAcc+=dt;if(lightAcc>=.05||!world){atmos.step(lightAcc);world=env(lightAcc,sceneTime,atmos.light);lights(world);lightAcc=0;}
 env.animateWater(sceneTime);
@@ -668,6 +715,12 @@ env.animateWater(sceneTime);
 
 
 cameraStep(dt);
+
+ try{
+  sound400.step(
+   camera,pos,world,entered,mode,speaking
+  );
+ }catch{}
 
  if(apex){
   apex.step(camera,apexMeshes,apexScratch);
@@ -695,4 +748,15 @@ cameraStep(dt);
  count=0;stat=now;maxFrame=hitches=0;
  if(isUltra()){const old=budget.level;budget.sample(fps);if(old!==budget.level){env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);}}
  }}
-document.addEventListener('visibilitychange',()=>{fncp290.invalidate();metrics280.reset();adaptive270.frameMs=0;adaptive270.ema=0;adaptive270.bad=adaptive270.good=0;if(document.hidden){stopVoice190();speaking=false;}prev=stat=performance.now();count=0;logicAcc=lightAcc=maxFrame=hitches=0;});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){fncp290.dispose();gpu280.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
+document.addEventListener('click',()=>{
+  if(entered)sound400.unlock();
+ });
+
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)sound400.pause();
+  else if(entered&&sound400.ctx)sound400.unlock();
+ });
+
+ addEventListener('pagehide',()=>sound400.pause());
+
+ document.addEventListener('visibilitychange',()=>{fncp290.invalidate();metrics280.reset();adaptive270.frameMs=0;adaptive270.ema=0;adaptive270.bad=adaptive270.good=0;if(document.hidden){stopVoice190();speaking=false;}prev=stat=performance.now();count=0;logicAcc=lightAcc=maxFrame=hitches=0;});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){fncp290.dispose();gpu280.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
