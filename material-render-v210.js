@@ -1,6 +1,7 @@
 // Art-directed lightweight shading: keeps the existing skinned meshes, UVs and morphs.
 // Standard material remains intact; this replaces only final lighting for selected materials.
 export const faceDay={value:1};
+export const faceNight={value:0};
 const styles={Face:1,Eye:2,Bangs:3,Hair:3,Up:4,Down:4,Cloth:4};
 export function applyFaceRender(m){
  const style=styles[m.name];if(!style)return false;
@@ -10,7 +11,8 @@ export function applyFaceRender(m){
  if(m.emissive){m.emissive.setRGB(0,0,0);m.emissiveMap=null;}
  m.onBeforeCompile=shader=>{
   shader.uniforms.swzDay=faceDay;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float swzDay;');
+ shader.uniforms.swzNight=faceNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float swzDay;\nuniform float swzNight;');
   const patch=`
   // Soft illustrative lighting with a controlled face fill, independent of a harsh backlight.
   float swzN = dot(normalize(normal),normalize(vec3(-0.38,0.64,0.80)));
@@ -21,7 +23,7 @@ export function applyFaceRender(m){
   ${style===1?`vec3 swzShade = mix(vec3(0.79,0.69,0.77),vec3(1.0,0.99,0.98),swzBand);
   outgoingLight = mix(outgoingLight,swzBase*swzShade*swzLight*swzTint,0.88);`:style===2?`outgoingLight = mix(outgoingLight,swzBase*(0.91+0.09*swzBand)*mix(0.65,1.0,swzDay),0.94);
   float irisMask=smoothstep(.07,.25,swzBase.r-swzBase.b)*smoothstep(.04,.14,swzBase.g-swzBase.b);
-  outgoingLight += vec3(.18,.12,.045)*irisMask*swzBand*mix(.5,1.,swzDay);`:style===4?`
+  outgoingLight += vec3(.65,.36,.08)*irisMask*swzNight;`:style===4?`
   // Soft toon ramp on the existing skinned outfit. Preserve diffuse atlas seams and patterns.
   float swzLum = dot(swzBase,vec3(0.2126,0.7152,0.0722));
   float swzRed = smoothstep(0.10,0.38,swzBase.r-swzBase.g)*smoothstep(0.10,0.35,swzBase.r-swzBase.b);

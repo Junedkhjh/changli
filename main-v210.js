@@ -5,10 +5,10 @@ import {
  voiceClock230,
  voiceDuration230
 } from './performance-v230.mjs';
-import {applyFaceRender,faceDay} from './material-render-v210.js';
+import {applyFaceRender,faceDay,faceNight} from './material-render-v210.js?v=413';
 import * as T from 'three';
  import {Explorer410}
- from './exploration-v410.mjs?v=412';
+ from './exploration-v410.mjs?v=413';
 import {WorldAudio400} from './world-v400.mjs?v=400';
 
 const sound400=new WorldAudio400();
@@ -99,7 +99,8 @@ function cameraStep(dt){
   dt,
   ready&&entered&&!cinema,
   !$('#panel').hidden,
-  pos
+  pos,
+  world?.night??0
  );
 
  if(exploring){
@@ -483,6 +484,24 @@ function processCommand242(){
  return true;
 }
 
+let nextRobotTurn413=0;
+
+function robotHeading413(){
+
+ if(!entered||cinema||!explorer410.mode){
+  return null;
+ }
+
+ const dx=explorer410.x-pos.x;
+ const dz=explorer410.z-pos.z;
+
+ const distance=Math.hypot(dx,dz);
+
+ if(distance>8||distance<.35)return null;
+
+ return angle(pos.h,Math.atan2(dx,dz));
+}
+
 function schedule(){
 
  if(processCommand242())return;
@@ -506,7 +525,24 @@ function schedule(){
     }
     return;
   }
-if(phase||t<nextWorld||speech||speaking||director.active?.text||director.queue?.text)return;
+const robotYaw413=robotHeading413();
+
+ if(!phase&&!speech&&!speaking&&mode==='idle'&&
+    robotYaw413!==null&&Math.abs(robotYaw413)>.85&&
+    t>nextRobotTurn413){
+
+  nextRobotTurn413=t+4;
+
+  queue=turns(pos.h,pos.h+robotYaw413)
+   .map(delta=>({kind:'turn',delta}));
+
+  if(queue.length){
+   next();
+   return;
+  }
+ }
+
+ if(phase||t<nextWorld||speech||speaking||director.active?.text||director.queue?.text)return;
 
  if(pos.z>8.5){
   route(0,2.25,0);
@@ -562,7 +598,22 @@ let bodyPerformance230=null;
   .055*Math.sin(t*.63);
 
  let ty=t<look.until?look.ty:
-  .035*Math.sin(t*.41);look.x=damp(look.x,tx,dt,.18);look.y=damp(look.y,ty,dt,.18);let happy=(state==='amused'||state==='greet'||state==='delighted')?en:0,ann=(state==='annoyed'||state==='skeptical')?en:0,sad=state==='concerned'?en:0,surprise=(state==='surprise'||state==='alert')?en:0;
+  .035*Math.sin(t*.41);
+
+ const robotAngle413=robotHeading413();
+ const robotSeen413=robotAngle413!==null;
+
+ if(robotSeen413){
+
+  tx=T.MathUtils.clamp(robotAngle413/.8,-1,1);
+
+  ty=T.MathUtils.clamp(
+   (explorer410.y+1.3-base.position.y-1.4)*.7,
+   -.65,.65
+  );
+ }
+
+ look.x=damp(look.x,tx,dt,.18);look.y=damp(look.y,ty,dt,.18);let happy=(state==='amused'||state==='greet'||state==='delighted')?en:0,ann=(state==='annoyed'||state==='skeptical')?en:0,sad=state==='concerned'?en:0,surprise=(state==='surprise'||state==='alert')?en:0;
  const facialBlend=1-Math.exp(-dt/.12);
  face.E_Close=damp(face.E_Close||0,b,dt,.025);
  face.E_Smile_R=(face.E_Smile_R||0)+((happy*.2*(1-b))-(face.E_Smile_R||0))*facialBlend;
@@ -589,7 +640,7 @@ let bodyPerformance230=null;
  }
  gazeInto(look.x,look.y,Math.max(b,face.E_Close||0),face);for(let j=0;j<faceBindings.length;j++){const binding=faceBindings[j];const value=face[binding.name]||0;if(binding.values[binding.index]!==value)binding.values[binding.index]=value;}
  if(mode==='idle'||mode==='seated'){
- let pitch=look.y*-.12,yaw=look.x*.26,roll=.015*Math.sin(t*.73);if(a==='nod'||a==='listen')pitch+=Math.sin(p*Math.PI*4)*.15*en;if(a==='headShake'||a==='dismiss')yaw+=Math.sin(p*Math.PI*5)*.24*en;if(a==='think'||a==='ponder'||a==='curiousTilt'){roll+=.11*en;pitch+=.06*en;}headOffset(pitch,yaw,roll);}}
+ let pitch=look.y*-.12,yaw=look.x*(robotSeen413 ? .62 : .26),roll=.015*Math.sin(t*.73);if(a==='nod'||a==='listen')pitch+=Math.sin(p*Math.PI*4)*.15*en;if(a==='headShake'||a==='dismiss')yaw+=Math.sin(p*Math.PI*5)*.24*en;if(a==='think'||a==='ponder'||a==='curiousTilt'){roll+=.11*en;pitch+=.06*en;}headOffset(pitch,yaw,roll);}}
 function preview(name){if(!ready||phase)return;if(name==='chair'){chairVisit();return}if(name==='walk-demo'){route(pos.z>.6?.2:0,pos.z>.6?-.28:2.25,0);return}if(!clips[name])return;if(name.includes('Turn_')){queue=[];beginTurn(name.includes('_L')?Math.PI/2:-Math.PI/2);return;}if(name==='Sit_M_Start'||name==='Sit_Stand'||name==='Sit_M_End'){chairVisit();return;}let a=play(name,{fade:.25});phase={kind:'clip',start:t,duration:a.duration};mode='preview';manual=true;}
 async function load(){let id=++serial;ready=false;$('#loading').hidden=false;$('#reloadmodel').hidden=true;try{let r=await fetch('./assets/clips.json',{cache:'no-cache',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(45000)}:{})});if(!r.ok)throw Error('Missing clips.json');let md=await r.json();let gltf=await loadModel190(new GLTFLoader().setKTX2Loader(ktx270));if(id!==serial){dispose(gltf.scene);return;}if(model){fadeCount=0;fadingActions.fill(null);mixer.stopAllAction();mixer.uncacheRoot(model);base.remove(model);dispose(model)}model=gltf.scene;meta=md;model.scale.setScalar(SCALE);base.add(model);faceMeshes=[];faceBindings.length=0;head=null;model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true; // animation bounds differ from bind pose
  }if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!m)continue;if(m.map){m.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());m.map.minFilter=T.LinearMipmapLinearFilter;}if(m.normalMap)m.normalMap.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());if(m.name==='Face'){m.roughness=.66;m.emissive.setRGB(.012,.008,.006);m.emissiveMap=m.map;}else if(m.name==='Eye'){m.roughness=.24;m.emissive.setRGB(.022,.017,.010);m.emissiveMap=m.map;}else if(['Bangs','Hair'].includes(m.name)){m.roughness=.48;}else{m.roughness=.65;}applyFaceRender(m);m.needsUpdate=true;}}if(o.morphTargetDictionary){faceMeshes.push(o);for(const [name,index] of Object.entries(o.morphTargetDictionary))faceBindings.push({name,index,values:o.morphTargetInfluences});}if(o.name==='Bip001Head')head=o;});bodyPerformance230=
@@ -759,7 +810,7 @@ let topicNext=0,autoTopic='';const logicArgs={busy:false,topic:'',speechBusy:fal
 function logic(dt){logicArgs.busy=!!phase;if(t>=topicNext){autoTopic=currentTopic210();topicNext=t+30;}logicArgs.topic=autoTopic==='coding'||autoTopic==='editing'?'creative projects':autoTopic;logicArgs.speechBusy=speaking||voiceBusy220()||chatWaiting220;const ev=director.step(dt,logicArgs);if(ev){if(ev.walk){nextWorld=Math.min(nextWorld,t)}else{act=ev;actionStart=t;actionEnd=t+ev.duration;atmos.event(ev.state);if(ev.text)speech={text:ev.text,at:t+.35}}}schedule();attention();}
 function lights(world){
  const w=world.weather||{cloud:0,flash:0};
- const d=world.day*(1-w.cloud*.35);faceDay.value=d;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d+(w.flash||0);key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
+ const d=world.day*(1-w.cloud*.35);faceDay.value=d;faceNight.value=world.night??0;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d+(w.flash||0);key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
 function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){prev=stat=now;count=0;logicAcc=lightAcc=maxFrame=hitches=0;return;}const cpuStart280=performance.now();const elapsed=Math.max(0,now-prev),dt=frameDelta(elapsed);if(entered)adaptive270.observe(elapsed);prev=now;maxFrame=Math.max(maxFrame,elapsed);if(elapsed>50)hitches++;
  if(ready&&entered){t+=dt;updateWorld();cinemaStep190();if(!cinema&&entered){logicAcc+=dt;if(logicAcc>=.1){logic(logicAcc);logicAcc=0;}if(speech&&t>=speech.at){say(speech.text);speech=null}}const npcGround410=
   env.world410.surface(pos.x,pos.z)??0;
