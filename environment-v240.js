@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {addNature330} from './nature-v330.mjs';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=280';
 import {mergeGeometries} from
@@ -22,7 +23,7 @@ export function courtyard(scene){
  const sun=new T.Vector3(-.38,.24,-.89).normalize();
  const moon=new T.Vector3(.35,.65,-.67).normalize();
 
- scene.fog=new T.FogExp2(0xd4a16b,.012);
+ scene.fog=new T.FogExp2(0xb4c8cb,.012);
 
  let seed=240;
  const rand=()=>(
@@ -219,8 +220,8 @@ export function courtyard(scene){
     float h=max(d.y,0.);
     float a=atan(d.z,d.x)/6.283185+.5;
 
-    vec3 horizon=vec3(1.,.69,.32);
-    vec3 zenith=vec3(.22,.20,.17);
+    vec3 horizon=vec3(.82,.88,.91);
+    vec3 zenith=vec3(.16,.39,.72);
 
     vec3 col=mix(
      horizon,zenith,pow(h,.65)
@@ -242,8 +243,8 @@ export function courtyard(scene){
      .20,.74,c*.83+c2*.17
     )*smoothstep(.02,.15,h);
 
-    vec3 shadow=vec3(.25,.22,.18);
-    vec3 lit=vec3(1.,.74,.43);
+    vec3 shadow=vec3(.47,.53,.65);
+    vec3 lit=vec3(1.,.95,.88);
 
     vec3 cloudColor=mix(
      shadow,lit,smoothstep(.32,.83,c)
@@ -895,8 +896,8 @@ for(const s of [-1,1]){
     );
 
     vec3 col=mix(
-     vec3(.16,.13,.10),
-     vec3(.75,.49,.23),
+     vec3(.035,.19,.16),
+     vec3(.35,.65,.73),
      fresnel
     );
 
@@ -922,6 +923,7 @@ for(const s of [-1,1]){
  ocean.rotation.x=-PI/2;
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
+ addNature330(G,Z);
 
  // EXISTING ENGINE COMPATIBILITY
 
