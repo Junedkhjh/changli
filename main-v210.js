@@ -696,7 +696,7 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||!ready){pre
 
   base.getWorldQuaternion(rig.baseQ);
 
-  const breath=Math.sin(t*TAU/4.3);
+  const breath=Math.sin(t*Math.PI*2/4.3);
 
   rig.rotate(
    rig.bones.spine,1,0,0,
