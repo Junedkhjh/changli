@@ -11,7 +11,7 @@ export function spatialNature420(root){
    'Natural tree trunks',
    'Layered forest canopies',
    'Natural rocks',
-   'Wild bushes'
+   'Wild bushes','Wild grass','Meadow wildflowers','Wildflower stems'
   ].includes(o.name)){
    sources.push(o);
   }

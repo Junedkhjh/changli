@@ -1,14 +1,14 @@
 
 import * as T from 'three';
  import {spatialNature420}
- from './performance-v420.mjs';
+ from './performance-v420.mjs?v=430';
  import {buildWorld410}
- from './exploration-v410.mjs?v=420';
+ from './exploration-v410.mjs?v=430';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
-} from './world-v400.mjs?v=420';
-import {addAmbientLife342} from './ambient-v342.mjs?v=420';
+} from './world-v400.mjs?v=430';
+import {addAmbientLife342} from './ambient-v342.mjs?v=430';
 import {addNature330} from './nature-v330.mjs?v=410';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=420';
@@ -1051,11 +1051,11 @@ for(const s of [-1,1]){
  function tick(dt,t){
   clock.value=t;
 
-  const now=new Date();
-  const second=Math.floor(now.getTime()/1000);
-
+  const ms=Date.now();
+  const second=Math.floor(ms/1000);
   if(second!==lastSecond){
    lastSecond=second;
+   const now=new Date(ms);
 
    const year=now.getUTCFullYear();
 
@@ -1182,8 +1182,8 @@ for(const s of [-1,1]){
  tick.setDetail=()=>{};
  tick.updateLOD=(camera,time,tier)=>{
    weatherTier400=0;
-   lod270.update(camera,time,0,true);
- world410.updateLOD(camera,time,0,true);
+   // StaticVisibility430 owns visibility.
+ // Full garden/waterfall visibility; native frustum handles dynamic objects.
 
  sky.position.copy(camera.position);
  };

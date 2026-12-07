@@ -506,6 +506,7 @@ export class Explorer410{
   this.robotTime=0;
   this.avatar.visible=false;
 
+  this.robotReady430=new Promise(resolve=>{
   new GLTFLoader().load(
    './assets/player-robot/robot-face.glb',
 
@@ -550,12 +551,13 @@ export class Explorer410{
 
     this.robotCore.add(robot);
 
-    console.log('PASS: Integrated robot display');
+    console.log('PASS: Integrated robot display');resolve(true);
    },
 
    undefined,
-   console.error
+   error=>{console.error(error);resolve(false);}
   );
+  });
  }
 
  buildControls(){
@@ -816,6 +818,11 @@ export class Explorer410{
   this.avatar.visible=mode===2;
  }
 
+ canStep430(x,z,npc){
+  if(!this.world.canMove(x,z))return false;
+  if(npc){const dx=x-npc.x,dz=z-npc.z;if(dx*dx+dz*dz<.48*.48)return false;}
+  return true;
+ }
  update(dt,active,panelOpen,npc,night=0){
 
   this.ui.hidden=!active||panelOpen;
@@ -861,25 +868,14 @@ export class Explorer410{
   this.speed+=(Math.hypot(mx,mz)*2.65-this.speed)
    *(1-Math.exp(-dt*12));
 
-  const valid=(x,z)=>{
-
-   if(!this.world.canMove(x,z))return false;
-
-   if(npc&&Math.hypot(x-npc.x,z-npc.z)<.48){
-    return false;
-   }
-
-   return true;
-  };
-
   const dx=vx*2.65*dt;
   const dz=vz*2.65*dt;
 
   // Axis sliding prevents wall sticking.
 
-  if(valid(this.x+dx,this.z))this.x+=dx;
+  if(this.canStep430(this.x+dx,this.z,npc))this.x+=dx;
 
-  if(valid(this.x,this.z+dz))this.z+=dz;
+  if(this.canStep430(this.x,this.z+dz,npc))this.z+=dz;
 
   const y=this.world.surface(this.x,this.z);
 

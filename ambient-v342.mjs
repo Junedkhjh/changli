@@ -40,7 +40,6 @@ export function addAmbientLife342(parent, Z = 2.25) {
   }));
 
   const fireflyPos = new Float32Array(fireflyCount * 3);
-  const fireflyGlowPos = new Float32Array(fireflyCount * 3);
   const fireflyCol = new Float32Array(fireflyCount * 3);
   const fireflyBaseCol = new Float32Array(fireflyCount * 3);
 
@@ -124,7 +123,7 @@ export function addAmbientLife342(parent, Z = 2.25) {
   }
 
   const snowGeo = new T.BufferGeometry();
-  snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
+  snowGeo.setAttribute('position', new T.BufferAttribute(snowPos,3).setUsage(T.DynamicDrawUsage));
   snowGeo.setAttribute('color', new T.BufferAttribute(snowCol, 3));
   snowGeo.setAttribute('aSize', new T.BufferAttribute(snowSize, 1));
 
@@ -211,7 +210,7 @@ export function addAmbientLife342(parent, Z = 2.25) {
  snowMat.uniforms.uOpacity.value=
   (.42+night*.16)*snowFactor;
 
- const detail=[1,1,.8,.6,.4][tier]||.4;
+ const detail=1;
 
  const snowLimit=Math.floor(snowCount*detail);
 
@@ -220,7 +219,7 @@ export function addAmbientLife342(parent, Z = 2.25) {
  const flyLimit=Math.floor(fireflyCount*detail);
 
  fireflyGeo.setDrawRange(0,flyLimit);
- fireflyGlowGeo.setDrawRange(0,flyLimit);
+
 
  if(!snow.visible)return;
 

@@ -282,7 +282,7 @@ export function rain400(parent,Z){
    if(!rain.visible)return;
 
    const limit=Math.floor(
-    count*[1,1,.75,.55,.35][tier]
+    count
    );
 
    material.opacity=.28*w.rain;
@@ -500,8 +500,9 @@ export class WorldAudio400{
   if(now-this.last<.12)return;
   this.last=now;
 
-  camera.getWorldPosition(this.position);
-  camera.getWorldQuaternion(this.q);
+  camera.updateWorldMatrix(true,false);
+  this.position.setFromMatrixPosition(camera.matrixWorld);
+  this.q.setFromRotationMatrix(camera.matrixWorld);
 
   const p=this.position;
 

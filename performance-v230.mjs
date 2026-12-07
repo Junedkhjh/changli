@@ -180,7 +180,8 @@ export function lipFrame230(speaking){
  const at=duration>0
  ?clamp(media.currentTime/duration)*total:0;
 
- const cue=media.srcObject?null:cues.find(c=>at<c.end);
+ let cue=null;
+ if(!media.srcObject)for(let i=0;i<cues.length;i++){if(at<cues[i].end){cue=cues[i];break;}}
 
  const shape=shapes[cue?.key]||shapes.A;
 
@@ -251,8 +252,10 @@ export class BodyPerformance230{
    );
   }
 
-  this.count=Object.values(this.bones)
-   .filter(Boolean).length;
+  this.poseBones430=Object.values(this.bones).filter(Boolean);
+  this.count=this.poseBones430.length;
+  this.poseQ430=this.poseBones430.map(()=>new T.Quaternion());
+  this.poseFlags430=new Uint8Array(this.count);
 
   this.baseQ=new T.Quaternion();
   this.parentQ=new T.Quaternion();
@@ -269,30 +272,18 @@ export class BodyPerformance230{
  }
 
  restore(){
-  for(const [bone,q] of this.saved){
-   bone.quaternion.copy(q);
+  for(let i=0;i<this.count;i++)if(this.poseFlags430[i]){
+   this.poseBones430[i].quaternion.copy(this.poseQ430[i]);
+   this.poseFlags430[i]=0;
   }
-  this.saved.clear();
  }
-
  rotateWorld(b,q){
-
   if(!b?.parent)return;
-
-  if(!this.saved.has(b)){
-   if(!this.posePool420){
-  this.posePool420=new WeakMap();
- }
-
- let q=this.posePool420.get(b);
-
- if(!q){
-  q=new this.T.Quaternion();
-  this.posePool420.set(b,q);
- }
-
- q.copy(b.quaternion);
- this.saved.set(b,q);
+  const i=this.poseBones430.indexOf(b);
+  if(i<0)return;
+  if(!this.poseFlags430[i]){
+   this.poseQ430[i].copy(b.quaternion);
+   this.poseFlags430[i]=1;
   }
 
   b.parent.getWorldQuaternion(this.parentQ);
@@ -350,6 +341,10 @@ export class BodyPerformance230{
   this.rotateWorld(b,this.q);
  }
 
+ arm430(upper,lower,hand,ux,uy,uz,lx,ly,lz,w){
+  this.aim(upper,lower,ux,uy,uz,w);
+  this.aim(lower,hand,lx,ly,lz,w);
+ }
  apply({
   action='idle',state='neutral',
   elapsed=0,duration=3,
@@ -386,24 +381,12 @@ export class BodyPerformance230{
    sign=this.from.x>=0?1:-1;
   }
 
-  const arm=(s,u,l,k)=>{
-
-   this.aim(
-    b[s+'Upper'],b[s+'Lower'],...u,k*w
-   );
-
-   this.aim(
-    b[s+'Lower'],b[s+'Hand'],...l,k*w
-   );
-  };
-
   switch(action){
 
    case 'wave':
    case 'greet':
 
-    arm('R',[sign*.65,-.26,.55],
-     [sign*.18,.92,.35],.82);
+    this.arm430(b.RUpper,b.RLower,b.RHand,sign*.65,-.26,.55,sign*.18,.92,.35,.82*w);
 
     this.rotate(b.RHand,0,0,1,
      Math.sin(t*8)*.22*w);
@@ -418,8 +401,7 @@ export class BodyPerformance230{
 
     this.rotate(b.spine,0,1,0,.09*w);
 
-    arm('R',[sign*.42,-.55,.55],
-     [sign*.23,.18,.9],.72);
+    this.arm430(b.RUpper,b.RLower,b.RHand,sign*.42,-.55,.55,sign*.23,.18,.9,.72*w);
 
     break;
 
@@ -429,8 +411,7 @@ export class BodyPerformance230{
 
     this.rotate(b.spine,1,0,0,.065*w);
 
-    arm('R',[sign*.22,-.7,.5],
-     [-sign*.2,.78,.52],.66);
+    this.arm430(b.RUpper,b.RLower,b.RHand,sign*.22,-.7,.5,-sign*.2,.78,.52,.66*w);
 
     break;
 
@@ -439,14 +420,10 @@ export class BodyPerformance230{
    case 'glance':
    case 'surprise':
 
-    for(const [s,n] of [['R',sign],['L',-sign]]){
-
-     this.rotate(
-      b[s+'Shoulder'],0,0,1,n*.065*w
-     );
-
-     arm(s,[n*.5,-.48,.48],
-      [n*.28,.38,.83],.65);
+    for(let i=0;i<2;i++){
+     const n=i?-sign:sign;
+     this.rotate(i?b.LShoulder:b.RShoulder,0,0,1,n*.065*w);
+     this.arm430(i?b.LUpper:b.RUpper,i?b.LLower:b.RLower,i?b.LHand:b.RHand,n*.5,-.48,.48,n*.28,.38,.83,.65*w);
     }
 
     break;
@@ -465,10 +442,9 @@ export class BodyPerformance230{
 
     this.rotate(b.spine,1,0,0,.045*w);
 
-    for(const [s,n] of [['R',sign],['L',-sign]]){
-
-     arm(s,[n*.16,-.91,.17],
-      [-n*.32,-.1,.86],.30);
+    for(let i=0;i<2;i++){
+     const n=i?-sign:sign;
+     this.arm430(i?b.LUpper:b.RUpper,i?b.LLower:b.RLower,i?b.LHand:b.RHand,n*.16,-.91,.17,-n*.32,-.1,.86,.30*w);
     }
 
     break;
