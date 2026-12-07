@@ -1,6 +1,6 @@
 
 import * as T from 'three';
-import {addAmbientLife340} from './ambient-v340.mjs?v=341';
+import {addAmbientLife342} from './ambient-v342.mjs?v=342';
 import {addNature330} from './nature-v330.mjs';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=280';
@@ -925,7 +925,7 @@ for(const s of [-1,1]){
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
  addNature330(G,Z);
- const ambient340=addAmbientLife340(G,Z);
+ const ambient340=addAmbientLife342(G,Z);
 
  // EXISTING ENGINE COMPATIBILITY
 
