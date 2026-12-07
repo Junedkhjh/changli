@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {addAmbientLife340} from './ambient-v340.mjs';
 import {addNature330} from './nature-v330.mjs';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=280';
@@ -924,20 +925,61 @@ for(const s of [-1,1]){
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
  addNature330(G,Z);
+ const ambient340=addAmbientLife340(G,Z);
 
  // EXISTING ENGINE COMPATIBILITY
 
  const state={
-  day:.92,sun,moon,phase:.45
+  day:.92,sun,moon,phase:.45,hour:12,night:.08
  };
 
  function tick(dt,t){
   clock.value=t;
+
+  const now=new Date();
+  const hour=
+   now.getHours()+
+   now.getMinutes()/60+
+   now.getSeconds()/3600;
+
+  // Local realtime day/night curve.
+  const daylight=Math.max(
+   0,
+   Math.cos((hour-12)/12*Math.PI)
+  );
+
+  const dawn=Math.max(0,1-Math.abs(hour-6.15)/1.85);
+  const dusk=Math.max(0,1-Math.abs(hour-18.25)/1.95);
+
+  const dayMix=T.MathUtils.clamp(
+   daylight*.96+Math.max(dawn,dusk)*.18,
+   0,1
+  );
+
+  const nightMix=T.MathUtils.clamp(
+   1-dayMix*.98,
+   0,1
+  );
+
+  state.day=dayMix;
+  state.night=nightMix;
+  state.phase=hour/24;
+  state.hour=hour;
+
+  // Atmosphere follows real local time.
+  scene.fog.color.setRGB(
+   T.MathUtils.lerp(.06,.71,dayMix),
+   T.MathUtils.lerp(.08,.81,dayMix),
+   T.MathUtils.lerp(.14,.88,dayMix)
+  );
+
+  ambient340.update(t,nightMix);
   return state;
  }
 
  tick.animateWater=t=>{
   clock.value=t;
+  ambient340.update(t,state.night||0);
  };
 
  tick.setClock=()=>{};
