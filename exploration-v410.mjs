@@ -1,6 +1,205 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
+function getRealNightFactor412(){
+ const now=new Date();
+ const h=now.getHours()+now.getMinutes()/60;
+ if(h>=20||h<5)return 1;
+ if(h>=18&&h<20)return (h-18)/2;
+ if(h>=5&&h<7)return 1-((h-5)/2);
+ return 0;
+}
+
+function smoothstep412(a,b,x){
+ const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+ return t*t*(3-2*t);
+}
+
+function createRobotFace412(T){
+ const canvas=document.createElement('canvas');
+ canvas.width=256;
+ canvas.height=256;
+
+ const ctx=canvas.getContext('2d');
+ const tex=new T.CanvasTexture(canvas);
+ tex.colorSpace=T.SRGBColorSpace;
+ tex.needsUpdate=true;
+
+ const mat=new T.MeshBasicMaterial({
+  map:tex,
+  transparent:true
+ });
+
+ const mesh=new T.Mesh(
+  new T.PlaneGeometry(.58,.42),
+  mat
+ );
+
+ mesh.position.set(0,1.02,.46);
+
+ const glowMat=new T.MeshBasicMaterial({
+  color:0x79e6ff,
+  transparent:true,
+  opacity:0
+ });
+
+ const glow=new T.Mesh(
+  new T.PlaneGeometry(.74,.56),
+  glowMat
+ );
+
+ glow.position.set(0,1.02,.445);
+
+ const group=new T.Group();
+ group.add(glow);
+ group.add(mesh);
+
+ const light=new T.PointLight(0x7cecff,0,2.4,2);
+ light.position.set(0,1.02,.55);
+ group.add(light);
+
+ return {
+  canvas,ctx,tex,mesh,glow,glowMat,group,light,
+  blink:1,
+  nextBlink:0,
+  mood:'idle',
+  lookX:0,
+  lookY:0
+ };
+}
+
+function drawRobotFace412(face,opts={}){
+ const {ctx,canvas,tex,glowMat,light}=face;
+ const w=canvas.width;
+ const h=canvas.height;
+ const night=opts.night||0;
+ const moving=!!opts.moving;
+ const notice=!!opts.notice;
+ const t=opts.t||0;
+
+ ctx.clearRect(0,0,w,h);
+
+ const bgDay='rgba(215,225,235,0.96)';
+ const bgNight='rgba(12,28,36,0.96)';
+ ctx.fillStyle=night>.1?bgNight:bgDay;
+
+ const r=28;
+ ctx.beginPath();
+ ctx.moveTo(40+r,40);
+ ctx.lineTo(w-40-r,40);
+ ctx.quadraticCurveTo(w-40,40,w-40,40+r);
+ ctx.lineTo(w-40,h-40-r);
+ ctx.quadraticCurveTo(w-40,h-40,w-40-r,h-40);
+ ctx.lineTo(40+r,h-40);
+ ctx.quadraticCurveTo(40,h-40,40,h-40-r);
+ ctx.lineTo(40,40+r);
+ ctx.quadraticCurveTo(40,40,40+r,40);
+ ctx.closePath();
+ ctx.fill();
+
+ const eyeColor=night>.1?'#82f3ff':'#2f475f';
+ const mouthColor=night>.1?'#8ff7ff':'#385068';
+ const accent=night>.1?'rgba(130,243,255,0.25)':'rgba(60,80,100,0.08)';
+
+ if(night>.1){
+  ctx.shadowColor='rgba(122,235,255,0.95)';
+  ctx.shadowBlur=22+18*night;
+ }else{
+  ctx.shadowColor='transparent';
+  ctx.shadowBlur=0;
+ }
+
+ const blinkBase=.16+.84*Math.abs(Math.sin(t*.0017+1.3));
+ let blink=blinkBase;
+ if(face.nextBlink<t){
+  face.nextBlink=t+1600+Math.random()*2000;
+  face.blink=0;
+ }
+ face.blink += (blink-face.blink)*0.18;
+ const open=Math.max(.08,face.blink);
+
+ const lx=Math.max(-1,Math.min(1,opts.lookX||0));
+ const ly=Math.max(-1,Math.min(1,opts.lookY||0));
+
+ const eyeW=42;
+ const eyeH=54*open;
+ const leftX=82+lx*8;
+ const rightX=174+lx*8;
+ const eyeY=108+ly*5;
+
+ ctx.fillStyle=accent;
+ ctx.fillRect(62,86,132,56);
+
+ ctx.fillStyle=eyeColor;
+
+ ctx.beginPath();
+ ctx.roundRect(leftX-eyeW/2,eyeY-eyeH/2,eyeW,eyeH,12);
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.roundRect(rightX-eyeW/2,eyeY-eyeH/2,eyeW,eyeH,12);
+ ctx.fill();
+
+ ctx.fillStyle=night>.1?'#dcffff':'#8aa0b5';
+
+ const pupilShift=notice?Math.sin(t*.004)*2:0;
+ ctx.fillRect(leftX-6+pupilShift,eyeY-eyeH*.18,12,Math.max(8,eyeH*.35));
+ ctx.fillRect(rightX-6+pupilShift,eyeY-eyeH*.18,12,Math.max(8,eyeH*.35));
+
+ ctx.strokeStyle=mouthColor;
+ ctx.lineWidth=8;
+ ctx.lineCap='round';
+ ctx.beginPath();
+
+ if(notice){
+  ctx.arc(128,166,22,.16*Math.PI,.84*Math.PI,false);
+ }else if(moving){
+  ctx.moveTo(108,166);
+  ctx.lineTo(148,166);
+ }else{
+  ctx.arc(128,170,16,.2*Math.PI,.8*Math.PI,false);
+ }
+ ctx.stroke();
+
+ glowMat.opacity=night*.52;
+ light.intensity=night*1.5;
+ tex.needsUpdate=true;
+}
+
+function findChangliTarget412(scene){
+ if(!scene)return null;
+ let found=null;
+ scene.traverse(obj=>{
+  if(found)return;
+  const n=(obj.name||'').toLowerCase();
+  const mn=(obj.material?.name||'').toLowerCase();
+  if(n.includes('changli')||mn.includes('changli')){
+   found=obj;
+  }
+ });
+ return found;
+}
+
+function updateChangliEyes412(scene,night){
+ if(!scene)return;
+ scene.traverse(obj=>{
+  if(!obj.isMesh||!obj.material)return;
+  const n=((obj.name||'')+' '+(obj.material?.name||'')).toLowerCase();
+  if(!/eye|eyes|iris|pupil/.test(n))return;
+
+  const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+  for(const m of mats){
+   if(!('emissive' in m))continue;
+   if(!m.userData._baseEyeHex){
+    m.userData._baseEyeHex=m.emissive?.getHex?.()??0x000000;
+    m.userData._baseEyeIntensity=m.emissiveIntensity??1;
+   }
+   m.emissive.setHex(0x7adfff);
+   m.emissiveIntensity=(m.userData._baseEyeIntensity||1)*(night>0?.9+night*2.1:0);
+  }
+ });
+}
+
 const PI=Math.PI;
 const clamp=T.MathUtils.clamp;
 
@@ -496,6 +695,11 @@ export class Explorer410{
   this.robotCore=new T.Group();
   this.avatar.add(this.robotCore);
 
+  this.sceneRef=scene;
+  this.robotFace=createRobotFace412(T);
+  this.robotCore.add(this.robotFace.group);
+
+  this.robotLookYaw=0;
   this.avatar.visible=false;
   this.robotTime=0;
 
@@ -505,6 +709,28 @@ export class Explorer410{
    gltf=>{
 
     const robot=gltf.scene;
+
+    // Robot visual tuning 412
+    robot.traverse(node=>{
+     if(!node.isMesh)return;
+     node.castShadow=true;
+     node.receiveShadow=true;
+
+     const mats=Array.isArray(node.material)?node.material:[node.material];
+     for(const m of mats){
+      if(!m)continue;
+      if(m.color){
+       m.color.lerp(new T.Color(0xa6bdd6),.35);
+      }
+      if('roughness' in m)m.roughness=.86;
+      if('metalness' in m)m.metalness=.02;
+      if('emissive' in m){
+       m.emissive=new T.Color(0x000000);
+       m.emissiveIntensity=0;
+      }
+     }
+    });
+
     const bounds=new T.Box3().setFromObject(robot);
     const size=bounds.getSize(new T.Vector3());
     const center=bounds.getCenter(new T.Vector3());
@@ -803,7 +1029,7 @@ export class Explorer410{
 
   if(panelOpen)this.stop();
 
-  let mx=this.jx;
+  let mx=-(this.jx); // Joystick reverse fix 412
   let mz=this.jy;
 
   if(this.keys.has('w')||
@@ -890,6 +1116,50 @@ export class Explorer410{
   this.robotCore.rotation.z+=
    (-mx*.18+Math.sin(rt*1.5)*.035
    -this.robotCore.rotation.z)*k;
+
+  // Night robot face + Changli notice 412
+  const night412=getRealNightFactor412();
+  const now412=performance.now();
+
+  if(this.robotFace){
+   const changli412=findChangliTarget412(this.sceneRef);
+   let notice412=false;
+   let lookX412=0;
+   let lookY412=0;
+
+   if(changli412){
+    const aPos412=new T.Vector3();
+    const cPos412=new T.Vector3();
+    this.avatar.getWorldPosition(aPos412);
+    changli412.getWorldPosition(cPos412);
+
+    const dx412=cPos412.x-aPos412.x;
+    const dy412=(cPos412.y+1.35)-aPos412.y;
+    const dz412=cPos412.z-aPos412.z;
+    const dist412=Math.hypot(dx412,dz412);
+
+    if(dist412<9){
+     notice412=true;
+     lookX412=Math.max(-1,Math.min(1,dx412/Math.max(1,dist412)));
+     lookY412=Math.max(-1,Math.min(1,dy412/2.4));
+
+     const desiredYaw412=Math.atan2(dx412,dz412);
+     this.robotLookYaw += (desiredYaw412-this.robotLookYaw)*0.05;
+     this.robotCore.rotation.y=this.robotLookYaw;
+    }
+   }
+
+   drawRobotFace412(this.robotFace,{
+    night:night412,
+    moving:this.speed>.03,
+    notice:notice412,
+    lookX:lookX412,
+    lookY:lookY412,
+    t:now412
+   });
+
+   updateChangliEyes412(this.sceneRef,night412);
+  }
 
   if(this.mode===1){
 

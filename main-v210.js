@@ -8,7 +8,7 @@ import {
 import {applyFaceRender,faceDay} from './material-render-v210.js';
 import * as T from 'three';
  import {Explorer410}
- from './exploration-v410.mjs?v=411';
+ from './exploration-v410.mjs?v=412';
 import {WorldAudio400} from './world-v400.mjs?v=400';
 
 const sound400=new WorldAudio400();
