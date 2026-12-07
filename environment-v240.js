@@ -190,6 +190,9 @@ export function courtyard(scene){
  cloudMap.wrapS=cloudMap.wrapT=T.RepeatWrapping;
 
  const clock={value:0};
+ const solarDay={value:1};
+ const solarTwilight={value:0};
+ const solarVisible={value:1};
 
  const skyMat=new T.ShaderMaterial({
   side:T.BackSide,
@@ -197,6 +200,10 @@ export function courtyard(scene){
   uniforms:{
    clouds:{value:cloudMap},
    sun:{value:sun},
+   moon:{value:moon},
+   uDay:solarDay,
+   uTwilight:solarTwilight,
+   uSunVisible:solarVisible,
    time:clock
   },
 
@@ -213,6 +220,10 @@ export function courtyard(scene){
    varying vec3 v;
    uniform sampler2D clouds;
    uniform vec3 sun;
+   uniform vec3 moon;
+   uniform float uDay;
+   uniform float uTwilight;
+   uniform float uSunVisible;
    uniform float time;
 
    void main(){
@@ -221,8 +232,21 @@ export function courtyard(scene){
     float h=max(d.y,0.);
     float a=atan(d.z,d.x)/6.283185+.5;
 
-    vec3 horizon=vec3(.82,.88,.91);
-    vec3 zenith=vec3(.16,.39,.72);
+    vec3 horizon=mix(
+  vec3(.012,.022,.055),
+  vec3(.82,.88,.91),
+  uDay
+ );
+ horizon=mix(
+  horizon,
+  vec3(.85,.25,.08),
+  uTwilight*.55
+ );
+    vec3 zenith=mix(
+  vec3(.002,.006,.022),
+  vec3(.16,.39,.72),
+  uDay
+ );
 
     vec3 col=mix(
      horizon,zenith,pow(h,.65)
@@ -230,7 +254,7 @@ export function courtyard(scene){
 
     float s=max(dot(d,sun),0.);
 
-    col+=vec3(1.,.48,.11)*pow(s,9.)*.65;
+    col+=vec3(1.,.48,.11)*pow(s,9.)*.65*uTwilight;
 
     vec2 uv=vec2(
      a+time*.0007,
@@ -251,12 +275,21 @@ export function courtyard(scene){
      shadow,lit,smoothstep(.32,.83,c)
     );
 
-    cloudColor+=vec3(.32,.14,.035)*pow(s,5.);
+    cloudColor*=mix(.035,1.,uDay);
+ cloudColor+=vec3(.32,.14,.035)*pow(s,5.)*uTwilight;
 
     col=mix(col,cloudColor,cloud*.92);
 
     col+=vec3(1.,.84,.48)*
-     smoothstep(.998,.9996,s)*1.8;
+     smoothstep(.998,.9996,s)*1.8*uSunVisible;
+
+ float lunar=max(dot(d,moon),0.);
+ col+=vec3(.65,.76,1.)*
+  smoothstep(.9992,.9998,lunar)*
+  (1.-uDay);
+
+ col+=vec3(.06,.09,.16)*
+  pow(lunar,100.)*(1.-uDay);
 
     gl_FragColor=vec4(col,1.);
     ${tone290?'#include <tonemapping_fragment>':''}
@@ -863,7 +896,11 @@ for(const s of [-1,1]){
 
   uniforms:{
    time:clock,
-   sun:{value:sun}
+   sun:{value:sun},
+   moon:{value:moon},
+   uDay:solarDay,
+   uTwilight:solarTwilight,
+   uSunVisible:solarVisible
   },
 
   vertexShader:`
@@ -880,6 +917,10 @@ for(const s of [-1,1]){
    varying vec3 p;
    uniform float time;
    uniform vec3 sun;
+   uniform vec3 moon;
+   uniform float uDay;
+   uniform float uTwilight;
+   uniform float uSunVisible;
 
    void main(){
 
@@ -906,8 +947,16 @@ for(const s of [-1,1]){
      max(dot(reflect(-v,n),sun),0.),36.
     );
 
-    col+=vec3(1.,.67,.29)*s;
-    col+=(a+b)*.013;
+    col*=mix(.075,1.,uDay);
+ col+=vec3(1.,.67,.29)*s*uSunVisible;
+
+ float lunarSpec=pow(
+  max(dot(reflect(-v,n),moon),0.),48.
+ );
+
+ col+=vec3(.22,.35,.55)*
+  lunarSpec*(1.-uDay);
+    col+=(a+b)*.013*mix(.12,1.,uDay);
 
     gl_FragColor=vec4(col,1.);
     ${tone290?'#include <tonemapping_fragment>':''}
@@ -933,47 +982,115 @@ for(const s of [-1,1]){
   day:.92,sun,moon,phase:.45,hour:12,night:.08
  };
 
+
+ const RAD=Math.PI/180;
+ const latitude=26.9124*RAD;
+ const longitude=75.7873;
+
+ let lastSecond=-1;
+ let lastMinute=-1;
+
  function tick(dt,t){
   clock.value=t;
 
   const now=new Date();
-  const hour=
-   now.getHours()+
-   now.getMinutes()/60+
-   now.getSeconds()/3600;
+  const second=Math.floor(now.getTime()/1000);
 
-  // Local realtime day/night curve.
-  const daylight=Math.max(
-   0,
-   Math.cos((hour-12)/12*Math.PI)
-  );
+  if(second!==lastSecond){
+   lastSecond=second;
 
-  const dawn=Math.max(0,1-Math.abs(hour-6.15)/1.85);
-  const dusk=Math.max(0,1-Math.abs(hour-18.25)/1.95);
+   const year=now.getUTCFullYear();
 
-  const dayMix=T.MathUtils.clamp(
-   daylight*.96+Math.max(dawn,dusk)*.18,
-   0,1
-  );
+   const dayOfYear=
+    (now.getTime()-Date.UTC(year,0,1))
+    /86400000;
 
-  const nightMix=T.MathUtils.clamp(
-   1-dayMix*.98,
-   0,1
-  );
+   const yearDays=
+    (Date.UTC(year+1,0,1)-Date.UTC(year,0,1))
+    /86400000;
 
-  state.day=dayMix;
-  state.night=nightMix;
-  state.phase=hour/24;
-  state.hour=hour;
+   const gamma=
+    2*Math.PI/yearDays*(dayOfYear-.5);
 
-  // Atmosphere follows real local time.
-  scene.fog.color.setRGB(
-   T.MathUtils.lerp(.06,.71,dayMix),
-   T.MathUtils.lerp(.08,.81,dayMix),
-   T.MathUtils.lerp(.14,.88,dayMix)
-  );
+   const eqtime=229.18*(
+    .000075
+    +.001868*Math.cos(gamma)
+    -.032077*Math.sin(gamma)
+    -.014615*Math.cos(2*gamma)
+    -.040849*Math.sin(2*gamma)
+   );
 
-  ambient340.update(t,nightMix);
+   const decl=
+    .006918
+    -.399912*Math.cos(gamma)
+    +.070257*Math.sin(gamma)
+    -.006758*Math.cos(2*gamma)
+    +.000907*Math.sin(2*gamma)
+    -.002697*Math.cos(3*gamma)
+    +.00148*Math.sin(3*gamma);
+
+   const utcMinutes=
+    now.getUTCHours()*60+
+    now.getUTCMinutes()+
+    now.getUTCSeconds()/60;
+
+   const solarMinutes=
+    ((utcMinutes+eqtime+4*longitude)%1440+1440)%1440;
+
+   const ha=(solarMinutes/4-180)*RAD;
+
+   const elevation=Math.asin(
+    Math.sin(latitude)*Math.sin(decl)+
+    Math.cos(latitude)*Math.cos(decl)*Math.cos(ha)
+   );
+
+   const altitude=elevation/RAD;
+
+   sun.set(
+    -Math.cos(decl)*Math.sin(ha),
+    Math.sin(elevation),
+    Math.sin(latitude)*Math.cos(decl)*Math.cos(ha)
+    -Math.cos(latitude)*Math.sin(decl)
+   ).normalize();
+
+   const day=T.MathUtils.smoothstep(
+    altitude,-6,9
+   );
+
+   const twilight=1-T.MathUtils.smoothstep(
+    Math.abs(altitude),1,12
+   );
+
+   solarDay.value=day;
+   solarTwilight.value=twilight;
+   solarVisible.value=T.MathUtils.smoothstep(
+    altitude,-.85,.15
+   );
+
+   state.day=day;
+   state.night=1-day;
+
+   state.hour=
+    now.getHours()+
+    now.getMinutes()/60+
+    now.getSeconds()/3600;
+
+   state.phase=state.hour/24;
+
+   scene.fog.color.setRGB(
+    T.MathUtils.lerp(.012,.71,day),
+    T.MathUtils.lerp(.022,.81,day),
+    T.MathUtils.lerp(.055,.88,day)
+   );
+
+   const minute=Math.floor(second/60);
+
+   if(minute!==lastMinute){
+    lastMinute=minute;
+    cacheRev290++;
+   }
+  }
+
   return state;
  }
 
