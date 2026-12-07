@@ -1,6 +1,6 @@
 
 import * as T from 'three';
-import {addAmbientLife340} from './ambient-v340.mjs';
+import {addAmbientLife340} from './ambient-v340.mjs?v=341';
 import {addNature330} from './nature-v330.mjs';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=280';
