@@ -1,15 +1,17 @@
 
 import * as T from 'three';
+ import {spatialNature420}
+ from './performance-v420.mjs';
  import {buildWorld410}
- from './exploration-v410.mjs?v=410';
+ from './exploration-v410.mjs?v=420';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
-} from './world-v400.mjs?v=400';
-import {addAmbientLife342} from './ambient-v342.mjs?v=400';
+} from './world-v400.mjs?v=420';
+import {addAmbientLife342} from './ambient-v342.mjs?v=420';
 import {addNature330} from './nature-v330.mjs?v=410';
 import {bakeFloor270} from './render-v270.mjs';
-import {ClusterLOD280} from './render-v280.mjs?v=280';
+import {ClusterLOD280} from './render-v280.mjs?v=420';
 import {mergeGeometries} from
  'three/addons/utils/BufferGeometryUtils.js';
 
@@ -1027,6 +1029,7 @@ for(const s of [-1,1]){
  const world410=buildWorld410(
   G,natureGroup400,clock,Z
  );
+ spatialNature420(natureGroup400);
  const wind400=natureWind400(natureGroup400);
  const rainfall400=rain400(G,Z);
  const ambient340=addAmbientLife342(G,Z);
@@ -1178,9 +1181,9 @@ for(const s of [-1,1]){
  tick.setClock=()=>{};
  tick.setDetail=()=>{};
  tick.updateLOD=(camera,time,tier)=>{
-   weatherTier400=Math.max(0,Math.min(4,tier|0));
-   lod270.update(camera,time,tier);
- world410.updateLOD(camera,time,tier);
+   weatherTier400=0;
+   lod270.update(camera,time,0,true);
+ world410.updateLOD(camera,time,0,true);
 
  sky.position.copy(camera.position);
  };

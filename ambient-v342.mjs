@@ -52,12 +52,10 @@ export function addAmbientLife342(parent, Z = 2.25) {
   }
 
   const fireflyGeo = new T.BufferGeometry();
-  fireflyGeo.setAttribute('position', new T.BufferAttribute(fireflyPos, 3));
-  fireflyGeo.setAttribute('color', new T.BufferAttribute(fireflyCol, 3));
+  fireflyGeo.setAttribute('position', new T.BufferAttribute(fireflyPos,3).setUsage(T.DynamicDrawUsage));
+  fireflyGeo.setAttribute('color', new T.BufferAttribute(fireflyCol,3).setUsage(T.DynamicDrawUsage));
 
-  const fireflyGlowGeo = new T.BufferGeometry();
-  fireflyGlowGeo.setAttribute('position', new T.BufferAttribute(fireflyGlowPos, 3));
-  fireflyGlowGeo.setAttribute('color', new T.BufferAttribute(fireflyCol, 3));
+  const fireflyGlowGeo = fireflyGeo;
 
   const fireflyCoreMat = new T.PointsMaterial({
     size: 0.075,
@@ -175,7 +173,8 @@ export function addAmbientLife342(parent, Z = 2.25) {
     fireflyCoreMat.opacity = 0.03 + fireflyVisible * 0.92;
     fireflyGlowMat.opacity = fireflyVisible * 0.34;
 
-    for (let i = 0; i < fireflyCount; i++) {
+    if(fireflyCore.visible)
+ for (let i = 0; i < fireflyCount; i++) {
       const b = fireflyBase[i];
 
       const a = b.angle
@@ -202,15 +201,10 @@ export function addAmbientLife342(parent, Z = 2.25) {
       fireflyPos[i * 3 + 1] = y;
       fireflyPos[i * 3 + 2] = z;
 
-      fireflyGlowPos[i * 3 + 0] = x;
-      fireflyGlowPos[i * 3 + 1] = y;
-      fireflyGlowPos[i * 3 + 2] = z;
     }
 
-    fireflyGeo.attributes.position.needsUpdate = true;
-    fireflyGeo.attributes.color.needsUpdate = true;
-    fireflyGlowGeo.attributes.position.needsUpdate = true;
-    fireflyGlowGeo.attributes.color.needsUpdate = true;
+    if(fireflyCore.visible)fireflyGeo.attributes.position.needsUpdate=true;
+    if(fireflyCore.visible)fireflyGeo.attributes.color.needsUpdate=true;
 
     // snow all around Changli, visible day and night.
     snow.visible=snowFactor>.02;

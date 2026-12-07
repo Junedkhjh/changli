@@ -280,7 +280,19 @@ export class BodyPerformance230{
   if(!b?.parent)return;
 
   if(!this.saved.has(b)){
-   this.saved.set(b,b.quaternion.clone());
+   if(!this.posePool420){
+  this.posePool420=new WeakMap();
+ }
+
+ let q=this.posePool420.get(b);
+
+ if(!q){
+  q=new this.T.Quaternion();
+  this.posePool420.set(b,q);
+ }
+
+ q.copy(b.quaternion);
+ this.saved.set(b,q);
   }
 
   b.parent.getWorldQuaternion(this.parentQ);
@@ -292,7 +304,7 @@ export class BodyPerformance230{
   b.quaternion.premultiply(this.local)
    .normalize();
 
-  b.updateMatrixWorld(true);
+  b.updateWorldMatrix(false,false);
  }
 
  rotate(b,x,y,z,angle){

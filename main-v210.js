@@ -4,23 +4,23 @@ import {
  lipFrame230,
  voiceClock230,
  voiceDuration230
-} from './performance-v230.mjs';
+} from './performance-v230.mjs?v=420';
 import {applyFaceRender,faceDay,faceNight} from './material-render-v210.js?v=413';
 import * as T from 'three';
  import {Explorer410}
- from './exploration-v410.mjs?v=413';
-import {WorldAudio400} from './world-v400.mjs?v=400';
+ from './exploration-v410.mjs?v=420';
+import {WorldAudio400} from './world-v400.mjs?v=420';
 
 const sound400=new WorldAudio400();
 import {makeKTX270} from './render-v270.mjs';
-import {GpuTimer280,FrameMetrics280} from './render-v280.mjs?v=280';
+import {GpuTimer280,FrameMetrics280} from './render-v280.mjs?v=420';
 import {FNCP290,FrameGovernor290,warmFNCP290} from './render-fncp290.mjs?v=400';
 import {gazeInto,touchAim,MobileBudget,rootInto,frameDelta} from './performance-v180.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=310';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=410';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=420';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene);
@@ -50,7 +50,7 @@ function resize(){renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);ca
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
 const gpu280=new GpuTimer280(gl),metrics280=new FrameMetrics280();
 const query290=new URLSearchParams(location.search);
-const apexEnabled=query290.get('apex')==='1';
+const apexEnabled=false;
 
 const fncp290=new FNCP290(
  renderer,'off'
@@ -71,22 +71,15 @@ const apexScratch={
 // Aggregate every pass, rather than reporting just the last foreground pass.
 renderer.info.autoReset=false;
 function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1725000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.0:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
+
 function qualityCap(q){
- if(apex)return apex.currentDpr;
-
- const cap=baseQualityCap270(q);
- const scale=quality==='high'
- ?Math.max(.60,adaptive270.scale)
- :adaptive270.scale;
-
- return Math.min(cap,Math.max(.42,cap*scale));
+ return baseQualityCap270(q);
 }
+
 function applyBudget270(){
- const next=qualityCap(quality);
- if(Math.abs(next-ratio)>.035){ratio=next;resize();}
- const wanted=!fncp290.enabled&&(quality==='high'||isUltra())&&adaptive270.shadowHz>0;
- if(renderer.shadowMap.enabled!==wanted)setShadows(wanted,1024);
+ // Monitor performance without reducing quality.
 }
+
 function setShadows(enabled,size=1024){renderer.shadowMap.enabled=enabled;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;shadowAt=-100;const n=Math.min(size,renderer.capabilities.maxTextureSize);if(key.shadow.mapSize.x!==n){key.shadow.map?.dispose();key.shadow.map=null;key.shadow.mapSize.set(n,n);}key.shadow.needsUpdate=true;shadow.visible=ready&&entered;}
 function setQuality(q){fncp290.invalidate();quality=['auto','low','high','ultra','ultrafixed'].includes(q)?q:'auto';budget.reset();adaptive270.reset();ratio=qualityCap(quality);setShadows(!fncp290.enabled&&(quality==='high'||isUltra()),isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:1.00;resize();}setQuality('high');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
 const faceAim=new T.Vector3(),faceCam=new T.Vector3(),smoothAim=new T.Vector3(0,1.15,0),front=new T.Vector3();
@@ -893,8 +886,8 @@ cameraStep(dt);
   apex.step(camera,apexMeshes,apexScratch);
   ratio=renderer.getPixelRatio();
  }
- env.updateLOD(camera,sceneTime,adaptive270.tier);
- if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/Math.max(1,adaptive270.shadowHz)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}gpu280.begin();
+ env.updateLOD(camera,sceneTime,0);
+ if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/Math.max(1,12)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}gpu280.begin();
  renderer.info.reset();
  try{fncp290.render(scene,camera,env,base,shadow,entered&&!cinema);}finally{gpu280.end();}
  if(entered)metrics280.add(elapsed,performance.now()-cpuStart280);
@@ -902,11 +895,11 @@ cameraStep(dt);
  if(now-stat>1200){const fps=Math.round(count*1000/(now-stat));
  metrics280.report();
  const gpuText280=gpu280.ms?gpu280.ms.toFixed(1):'n/a';
- fpsEl.textContent=`${fps} FPS | ${renderer.info.render.calls} DC | ${Math.round(renderer.info.render.triangles/1000)}K tris | T${adaptive270.tier} | ${ratio.toFixed(2)}x`;
+ fpsEl.textContent=`${fps} FPS | ${renderer.info.render.calls} DC | ${Math.round(renderer.info.render.triangles/1000)}K tris | FULL | ${ratio.toFixed(2)}x`;
  fpsEl.title=`GPU ${gpuText280} ms | CPU ${metrics280.cpu.toFixed(1)} ms | p95 ${metrics280.p95.toFixed(1)} ms | clusters ${env.clusterStats.visible}/${env.clusterStats.items.length} | LOD ${env.clusterStats.reduced} | OCC ${env.clusterStats.occluded} | FNCP ${fncp290.status} | reuse ${fncp290.hit} | refresh/motion ${fncp290.miss} | cache ${(fncp290.bytes/1048576).toFixed(1)} MiB`;
  // Advanced diagnostic HUD is opt-in, so normal camera view stays uncluttered.
  if(debug280)fpsEl.textContent=
- `${fps} FPS | ${renderer.info.render.calls} DC\nGPU: ${gpuText280} ms | T${adaptive270.tier} | ${fncp290.status}`;
+ `${fps} FPS | ${renderer.info.render.calls} DC\nGPU: ${gpuText280} ms | FULL | ${fncp290.status}`;
  if(!apex&&entered&&adaptive270.sample(fps,gpu280.ms,metrics280.p95))applyBudget270();
  if(apex)fpsEl.textContent=
  apex.metrics.tier+' | '+fps+' FPS | '+

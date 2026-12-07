@@ -481,10 +481,14 @@ export class WorldAudio400{
   const ctx=this.ctx;
   const now=ctx.currentTime;
 
+  const gain420=entered?(speaking?.12:.28):0;
+
+ if(this.lastGain420!==gain420){
+  this.lastGain420=gain420;
   this.master.gain.setTargetAtTime(
-   entered?(speaking?.12:.28):0,
-   now,.12
+   gain420,now,.12
   );
+ }
 
   if(!entered){
    this.lastX=null;

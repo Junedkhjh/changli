@@ -78,7 +78,7 @@ export class ClusterLOD280 {
   }
   return false;
  }
- update(camera,now,tier=0){
+ update(camera,now,tier=0,fullQuality=false){
   camera.updateWorldMatrix(true,false);
   this.center.setFromMatrixPosition(camera.matrixWorld);
   this.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -93,14 +93,14 @@ export class ClusterLOD280 {
    const inside=this.frustum.intersectsSphere(s);
    const distance=Math.max(.1,this.center.distanceTo(s.center)-s.radius);
    // Refresh visibility every frame so fast camera movement cannot leave stale hidden geometry.
-   const tiny=a.optional&&distance>16&&2*s.radius*focal/distance<1.2;
+   const tiny=!fullQuality&&a.optional&&distance>16&&2*s.radius*focal/distance<1.2;
    const blocked=this.enableOcclusion&&inside&&!tiny&&a.optional&&this.occludedByBox(s);
    const hide=tiny||blocked;
    if(hide!==a.hidden){a.mesh.visible=a.enabled&&!hide;a.hidden=hide;}
    if(blocked)this.occluded++;
    if(inside&&!hide&&a.enabled){
     this.visible++;
-    if(a.low&&(doLOD||distance<2)){
+    if(!fullQuality&&a.low&&(doLOD||distance<2)){
      const px=a.error*focal/distance;
      const low=distance>2&&(a.reduced?px<threshold*1.25:px<threshold*.75);
      if(low!==a.reduced){a.mesh.geometry=low?a.low:a.high;a.reduced=low;}

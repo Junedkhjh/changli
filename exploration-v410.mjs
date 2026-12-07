@@ -427,9 +427,14 @@ export function buildWorld410(parent,nature,clock,Z){
 
  let nextLOD=0;
 
- function updateLOD(camera,t,tier){
+ function updateLOD(camera,t,tier,fullQuality=false){
 
-  if(t<nextLOD)return;
+  if(fullQuality){
+  garden.visible=true;
+  waterfall.visible=true;
+  return;
+ }
+ if(t<nextLOD)return;
 
   nextLOD=t+.30;
 
