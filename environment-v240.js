@@ -1,11 +1,13 @@
 
 import * as T from 'three';
+ import {buildWorld410}
+ from './exploration-v410.mjs?v=410';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
 } from './world-v400.mjs?v=400';
 import {addAmbientLife342} from './ambient-v342.mjs?v=400';
-import {addNature330} from './nature-v330.mjs';
+import {addNature330} from './nature-v330.mjs?v=410';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=280';
 import {mergeGeometries} from
@@ -1022,6 +1024,9 @@ for(const s of [-1,1]){
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
  const natureGroup400=addNature330(G,Z);
+ const world410=buildWorld410(
+  G,natureGroup400,clock,Z
+ );
  const wind400=natureWind400(natureGroup400);
  const rainfall400=rain400(G,Z);
  const ambient340=addAmbientLife342(G,Z);
@@ -1175,6 +1180,9 @@ for(const s of [-1,1]){
  tick.updateLOD=(camera,time,tier)=>{
    weatherTier400=Math.max(0,Math.min(4,tier|0));
    lod270.update(camera,time,tier);
+ world410.updateLOD(camera,time,tier);
+
+ sky.position.copy(camera.position);
  };
  tick.clusterStats=lod270;
  tick.cacheRoot=G;tick.cacheSky=sky;
@@ -1190,5 +1198,6 @@ for(const s of [-1,1]){
  tick.setReflectionSize=()=>{};
  tick.invalidateReflection=()=>{};
 
+ tick.world410=world410;
  return tick;
 }

@@ -170,7 +170,7 @@ export function addNature330(parent, Z = 2.25) {
     mesh.computeBoundingSphere();
   }
 
-  function spot(min,max) {
+  function randomSpot410(min,max) {
     const a=rand()*TAU;
     const r=shore(a)+range(min,max);
     const x=Math.cos(a)*r;
@@ -178,7 +178,23 @@ export function addNature330(parent, Z = 2.25) {
     return {x,z,y:ground(x,z)};
   }
 
-  // Forest: tapered trunks and layered canopies.
+  function spot(min,max){
+
+  let p;
+
+  do{
+
+   p=randomSpot410(min,max);
+
+  }while(
+   (p.z>Z+15&&p.z<Z+29&&Math.abs(p.x)<4.3)
+   ||Math.hypot(p.x+10,p.z-(Z+29))<3.6
+  );
+
+  return p;
+ }
+
+ // Forest: tapered trunks and layered canopies.
 
   const treeCount=240;
 
@@ -350,5 +366,7 @@ export function addNature330(parent, Z = 2.25) {
   finish(bushes);
   finish(rocks);
 
-  return group;
+  group.userData.ground=ground;
+ group.userData.shore=shore;
+ return group;
 }
