@@ -94,7 +94,7 @@ export async function onRequestPost(context){
   if(kind==='chat'){
    const p=await profile(env.DB,uid);if(p.enabled){const topics=Object.keys(categories).filter(k=>categories[k].test(d.text));p.topics=[...new Set([...p.topics,...topics])].slice(0,5);await env.DB.prepare('UPDATE realm_profiles SET topics=? WHERE uid=? AND enabled=1').bind(JSON.stringify(p.topics),uid).run();}
    const history=Array.isArray(d.history)?d.history.slice(-6).filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').map(m=>({role:m.role,content:m.content.slice(0,450)})):[];
-   const messages=[{role:'system',content:SYSTEM+(hindi?' Reply in natural conversational Roman Hindi using Latin letters only. Use a friendly feminine speaking style, short sentences, natural pauses and simple Hinglish. Avoid robotic assistant introductions.':' Reply in English.')+' Optional broad interests: '+(p.enabled?p.topics.join(', '):'none')+'.'},...history,{role:'user',content:d.text.trim()}];
+   const messages=[{role:'system',content:SYSTEM+(hindi?' Reply in Hindi Devanagari.':' Reply in English.')+' Optional broad interests: '+(p.enabled?p.topics.join(', '):'none')+'.'},...history,{role:'user',content:d.text.trim()}];
 
 
    let reply='',reason='AI returned empty output';
@@ -184,7 +184,7 @@ export async function onRequestPost(context){
    }
   }
 
-  if(env.AI){
+  if(!hindi&&env.AI){
    try{
     const stream=await env.AI.run(
      '@cf/deepgram/aura-2-en',{
