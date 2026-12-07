@@ -58,8 +58,8 @@ export function speak200(text,kind,onSpeaking){
 
  const translated=language==='hindi'?({
   'Welcome to the golden sanctuary.':
-  'स्वर्णिम आश्रय में आपका स्वागत है।',
-  'Until our paths cross again.':'फिर मिलेंगे।'
+  'Yahan tumhara swagat hai.',
+  'Until our paths cross again.':'Phir milenge.'
  }[text]||text):text;
 
  return manager.speak(
