@@ -1,5 +1,7 @@
 
 import * as T from 'three';
+ import {prepareFloor480}
+ from './floor-v480.mjs?v=480';
  import {createLake470,lakeShader470}
  from './lake-v470.mjs?v=470';
 import {starTexture440,moonTexture440,skyFragment440,waterFragment440} from './sky-realism-v440.mjs?v=440';
@@ -1078,6 +1080,9 @@ for(const s of [-1,1]){
   lake470?.bind(canvas,camera,allowed);
 
  tick.disposeLake470=()=>lake470?.dispose();
+
+ tick.prepareFloor480=renderer=>
+  prepareFloor480(floor,renderer);
 
  tick.world410=world410;
  tick.cloudReady450=cloudReady450;
