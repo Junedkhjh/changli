@@ -192,8 +192,11 @@ export function courtyard(scene){
 
  // GOLDEN CLOUD SKY
 
+ let settleCloud450;
+ const cloudReady450=new Promise(resolve=>{settleCloud450=resolve;});
  const cloudMap=new T.TextureLoader().load(
-  './assets/world/clouds.jpg',()=>{cacheRev290++;}
+  './assets/world/clouds.jpg',()=>{cacheRev290++;settleCloud450(true);},
+  undefined,()=>settleCloud450(false)
  );
 
  cloudMap.wrapS=cloudMap.wrapT=T.RepeatWrapping;
@@ -1043,5 +1046,6 @@ for(const s of [-1,1]){
  tick.invalidateReflection=()=>{};
 
  tick.world410=world410;
+ tick.cloudReady450=cloudReady450;
  return tick;
 }
