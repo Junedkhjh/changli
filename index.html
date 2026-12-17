@@ -252,29 +252,10 @@
  padding:5px 8px;border-radius:7px;
  max-width:70vw;pointer-events:none">
  Neural voice ready
- </div><main id="stage"></main><button id="menu" aria-label="Settings">⋯</button><section id="panel" hidden><h2>SWZ / CHANGLI</h2><div class="row"><button id="full">Fullscreen</button><button id="rotate">Rotate · landscape</button><button id="view">Expanded view</button><button id="faceview">Face close-up</button><button id="worldangle240">World angle · 0°</button></div><div class="row"><button id="exit">Leave realm</button></div><div class="row"><button id="aiclear" type="button">Clear chat</button></div><div class="row"><select id="ailang" aria-label="AI language"><option value="english">English</option><option value="hindi">Hindi</option></select></div><p id="aistatus" role="status">Sign in to use online AI.</p><p>Messages and speech text are processed by online AI providers. Do not enter personal or confidential information. Synthetic voice, not official game audio.</p><form id="chat"><input id="msg" maxlength="250" placeholder="Ask in English or Hinglish" aria-label="Message"><button>Send</button></form><p>3D character demo · online AI · synthetic voice. No camera or microphone. Original character: Kuro Games. Unofficial project.</p><div class="row"><button id="forget">Clear saved interests</button><button id="logout">Sign out</button><button id="stopspeech">Stop current speech</button></div><details><summary>Privacy &amp; account memory</summary><p><label><input id="memoryopt" type="checkbox"> Save broad interests to my account</label></p><p id="memorytopics">No saved interests</p><p>Only broad topic categories are stored. Recent chat remains in this tab. Turn memory off or clear it at any time.</p></details><p id="riginfo">Loading native animation asset…</p></section><input id="file" type="file" accept=".vrm,.glb"><div id="brand" aria-hidden="true">SWZ <small>WUTHERING REALM</small></div><div id="fps" role="status">— FPS</div><div id="subtitle" hidden></div>
-<section id="entry" hidden>
-<div class="luxury-login">
-
-<div class="realm-emblem">
-<span>SWZ</span>
-</div>
-
-<span class="fine">SWZ STUDIO · PRESENTS</span>
-
-<h1>WUTHERING<br>REALM</h1>
-
-<p class="realm-desc">
-A golden sanctuary above the ocean.
-</p>
-
-<div class="gold-divider"><span>◆</span></div>
-
-<h2>Welcome to the Realm</h2>
-
-<p id="accountlabel">Sign in required</p>
-
-<form id="authform">
+ </div><main id="stage"></main><button id="menu" aria-label="Settings">⋯</button><section id="panel" hidden><h2>SWZ / CHANGLI</h2><div class="row"><button id="full">Fullscreen</button><button id="rotate">Rotate · landscape</button><button id="view">Expanded view</button><button id="faceview">Face close-up</button><button id="worldangle240">World angle · 0°</button></div><div class="row"><button id="exit">Leave realm</button></div><div class="row"><button id="aiclear" type="button">Clear chat</button></div><div class="row"><select id="ailang" aria-label="AI language"><option value="english">English</option><option value="hindi">Hindi</option></select></div><details>
+ <summary>Optional online AI sign-in</summary>
+ <p id="accountlabel">Guest mode</p>
+ <form id="authform">
 <button id="googlelogin" type="button">
 
 <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
@@ -291,28 +272,20 @@ A golden sanctuary above the ocean.
 Secure Google authentication
 </small>
 </form>
+ <p id="authstatus" role="status"></p>
+ <button id="entrylogout" hidden>Sign out</button>
+ </details>
+ <p id="aistatus" role="status">Sign in to use online AI.</p><p>Messages and speech text are processed by online AI providers. Do not enter personal or confidential information. Synthetic voice, not official game audio.</p><form id="chat"><input id="msg" maxlength="250" placeholder="Ask in English or Hinglish" aria-label="Message"><button>Send</button></form><p>3D character demo · online AI · synthetic voice. No camera or microphone. Original character: Kuro Games. Unofficial project.</p><div class="row"><button id="forget">Clear saved interests</button><button id="logout">Sign out</button><button id="stopspeech">Stop current speech</button></div><details><summary>Privacy &amp; account memory</summary><p><label><input id="memoryopt" type="checkbox"> Save broad interests to my account</label></p><p id="memorytopics">No saved interests</p><p>Only broad topic categories are stored. Recent chat remains in this tab. Turn memory off or clear it at any time.</p></details><p id="riginfo">Loading native animation asset…</p></section><input id="file" type="file" accept=".vrm,.glb"><div id="brand" aria-hidden="true">SWZ <small>WUTHERING REALM</small></div><div id="fps" role="status">— FPS</div><div id="subtitle" hidden></div>
 
-<p id="authstatus" role="status">
-Connecting login…
-</p>
-
-<button id="enter" disabled hidden>
-Enter the Realm
-</button>
-
-<button id="entrylogout" hidden>
-Sign out
-</button>
-
-<div class="login-privacy">
-Account memory saves broad interests by default.
-You can disable or clear it in Privacy settings.
-Raw chat history is not permanently stored.
-</div>
-
-</div>
+<section id="entry" hidden
+ style="background:#080c1255;backdrop-filter:none">
+ <div style="width:min(280px,80vw);margin:auto">
+  <button id="enter" type="button">
+   Enter the Realm
+  </button>
+ </div>
 </section>
-<section id="loading"><div><b>Wuthering Realm</b><p id="loadtext" role="status" aria-live="polite">Loading character and motion clips…</p><button id="reloadmodel" hidden>Reload</button></div></section><script type="module">import('./main-v210.js?v=430').catch(e=>{console.error(e);document.querySelector('#loadtext').textContent='Could not start 3D engine: '+e.message;document.querySelector('#reloadmodel').hidden=false;document.querySelector('#reloadmodel').onclick=()=>location.reload()})</script>
+<section id="loading"><div><b>Wuthering Realm</b><p id="loadtext" role="status" aria-live="polite">Loading character and motion clips…</p><button id="reloadmodel" hidden>Reload</button></div></section><script type="module">import('./main-v210.js?v=431').catch(e=>{console.error(e);document.querySelector('#loadtext').textContent='Could not start 3D engine: '+e.message;document.querySelector('#reloadmodel').hidden=false;document.querySelector('#reloadmodel').onclick=()=>location.reload()})</script>
 <div id="cam260" hidden>
 <button id="camLeft260" aria-label="Camera left">‹</button>
 <button id="camFar260" aria-label="Zoom out">−</button>

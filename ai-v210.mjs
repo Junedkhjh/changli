@@ -4,7 +4,26 @@ export const aiEnabled200=()=>!!session?.access_token;
 export const currentTopic210=()=>topics.length?topics[Math.floor(Math.random()*topics.length)]:'';
 export function aiStatus200(s){$('#aistatus').textContent=s;}
 function authStatus(s){$('#authstatus').textContent=s;}
-function updateUI(){const ok=aiEnabled200();$('#authform').hidden=ok;$('#enter').disabled=!ok;$('#enter').hidden=!ok;$('#accountlabel').textContent=ok?'Signed in':'Sign in required';$('#entrylogout').hidden=!ok;}
+
+function updateUI(){
+ const ok=aiEnabled200();
+
+ $('#authform').hidden=ok;
+ $('#enter').hidden=false;
+ $('#enter').disabled=false;
+
+ $('#accountlabel').textContent=
+  ok?'Signed in':'Guest mode';
+
+ $('#entrylogout').hidden=true;
+ $('#logout').hidden=!ok;
+ $('#memoryopt').disabled=!ok;
+ $('#forget').disabled=!ok;
+
+ aiStatus200(ok?'Online AI available':
+  'Guest mode: exploration and movement available. Sign in only for online AI.');
+}
+
 export async function requestAI200(payload,signal){if(!client)throw Error('Login not ready');const {data,error}=await client.auth.getSession();if(error||!data.session)throw Error('Sign in first');const r=await fetch('./api/realm',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(payload),signal,cache:'no-store'});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(
  (e.error||'Service error')+' (HTTP '+r.status+')'
 );}return r;}

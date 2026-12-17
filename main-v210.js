@@ -19,8 +19,8 @@ import {FNCP290,FrameGovernor290,warmFNCP290} from './render-fncp290.mjs?v=400';
 import {gazeInto,touchAim,MobileBudget,rootInto,frameDelta} from './performance-v180.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
-import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=310';
-import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs';
+import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=431';
+import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs?v=431';
 import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=430';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
@@ -567,7 +567,7 @@ function say(text,kind){if(!text)return;$('#subtitle').textContent=text;$('#subt
 function setVoice190(on){voice=!!on;if(!on){stopVoice190();speaking=false;}}
 let cinema=null;
 function overlay190(show,done=()=>{}){const el=$('#entry');el.hidden=false;if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.hidden=!show;done();return;}const a=el.animate(show?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],{duration:650,easing:'ease-in-out'});a.onfinish=()=>{if(!show)el.hidden=true;done();};}
-function enter190(){if(!ready||entered||cinema||!aiEnabled200())return;resetCommand242();entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the golden sanctuary.','entry');}
+function enter190(){if(!ready||entered||cinema)return;resetCommand242();entered=true;cinema='entry';$('#enter').disabled=true;$('#menu').disabled=true;$('#panel').hidden=true;voice=true;director.proactive=true;director.quiet=false;base.visible=true;shadow.visible=true;queue=[];phase=null;closeView=false;$('#faceview').textContent='Face close-up';pos={x:0,z:-.45,h:0};base.position.set(pos.x,0,pos.z);base.rotation.y=0;shadow.position.set(pos.x,.014,pos.z);idle();route(0,2.25,0);overlay190(false);say('Welcome to the golden sanctuary.','entry');}
 function exit190(){if(!entered||!ready||cinema)return;resetCommand242();cancelChat200();cinema='exit-wait';$('#menu').disabled=true;$('#panel').hidden=true;closeView=false;$('#faceview').textContent='Face close-up';speech=null;say('Until our paths cross again.','exit');}
 function cinemaStep190(){if(cinema==='entry'&&!phase){cinema=null;$('#menu').disabled=false;nextWorld=t+8;return;}
  if(cinema==='exit-wait'){if(phase?.kind==='seated')phase.duration=Math.min(phase.duration,t-phase.start+.6);if(phase)return;cinema='exit-walk';if(!route(0,-.45,Math.PI))finishExit190();return;}

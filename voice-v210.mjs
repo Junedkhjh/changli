@@ -10,7 +10,7 @@ import {
  requestAI200,
  aiLanguage200,
  aiEnabled200
-} from './ai-v210.mjs';
+} from './ai-v210.mjs?v=431';
 
 function status(message){
  console.log('[NEURAL TTS]',message);
