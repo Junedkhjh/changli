@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {groundMaps460} from './cinematic-v460.mjs?v=460';
 
-export function addNature330(parent, Z = 2.25) {
+export function addNature330(parent, Z = 2.25, highGraphics460=false) {
   const group = new T.Group();
   group.name = 'Jinzhou Natural Landscape';
   parent.add(group);
@@ -42,8 +43,8 @@ export function addNature330(parent, Z = 2.25) {
   const uvs=[];
   const indices=[];
 
-  const A=144;
-  const B=28;
+  const A=highGraphics460?288:144;
+  const B=highGraphics460?56:28;
 
   const dark=new T.Color(0x274729);
   const green=new T.Color(0x638947);
@@ -134,6 +135,14 @@ export function addNature330(parent, Z = 2.25) {
     })
   );
 
+  if(highGraphics460){
+    const maps=groundMaps460(T,1024);
+    land.material.map=maps.map;
+    land.material.normalMap=maps.normalMap;
+    land.material.normalScale.set(.8,.8);
+    land.name='V460 terrain';
+    tex.dispose();
+  }
   group.add(land);
 
   // Batched vegetation for mobile performance.
@@ -200,13 +209,13 @@ export function addNature330(parent, Z = 2.25) {
 
   const trunks=batch(
     'Natural tree trunks',
-    new T.CylinderGeometry(.45,1,1,7),
+    new T.CylinderGeometry(.45,1,1,highGraphics460?14:7),
     material(),treeCount
   );
 
   const leaves=batch(
     'Layered forest canopies',
-    new T.IcosahedronGeometry(1,1),
+    new T.IcosahedronGeometry(1,highGraphics460?2:1),
     material(),treeCount*3
   );
 
@@ -293,7 +302,7 @@ export function addNature330(parent, Z = 2.25) {
 
   const flowers=batch(
     'Meadow wildflowers',
-    new T.IcosahedronGeometry(1,0),
+    new T.IcosahedronGeometry(1,highGraphics460?1:0),
     material(),320
   );
 
@@ -329,13 +338,13 @@ export function addNature330(parent, Z = 2.25) {
 
   const bushes=batch(
     'Wild bushes',
-    new T.IcosahedronGeometry(1,1),
+    new T.IcosahedronGeometry(1,highGraphics460?2:1),
     material(),140
   );
 
   const rocks=batch(
     'Natural rocks',
-    new T.IcosahedronGeometry(1,0),
+    new T.IcosahedronGeometry(1,highGraphics460?1:0),
     material(),100
   );
 

@@ -9,6 +9,8 @@ import {applyFaceRender,faceDay,faceNight} from './material-render-v210.js?v=413
 import * as T from 'three';
 import {StaticVisibility430,FramePacer430,warmScene430} from './render-optimizer-v430.mjs';
 import {ConsoleRuntime450} from './console-runtime-v450.mjs?v=450';
+import {cinematicEnabled460,nativeRatio460,setAnisotropy460,makeBenchmarkHUD460} from './cinematic-v460.mjs?v=460';
+const highGraphics460=cinematicEnabled460(new URLSearchParams(location.search).get('graphics'));
  import {Explorer410}
  from './exploration-v410.mjs?v=430';
 import {WorldAudio400} from './world-v400.mjs?v=430';
@@ -22,10 +24,17 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=431';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs?v=431';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=450';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=460';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
-const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene);
+const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene,highGraphics460);
+if(highGraphics460){
+ key.shadow.camera.left=key.shadow.camera.bottom=-9;
+ key.shadow.camera.right=key.shadow.camera.top=9;
+ key.shadow.camera.far=45;
+ key.shadow.camera.updateProjectionMatrix();
+ setAnisotropy460(env.cacheRoot,renderer);
+}
 
  const explorer410=new Explorer410(
   scene,camera,canvas,env.world410
@@ -51,12 +60,14 @@ function layout(){let aspect=innerWidth/Math.max(1,innerHeight); // retain portr
     frameTarget.set(0,wide?.92:1.10,2.25);}
 function resize(){renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);camera.aspect=innerWidth/Math.max(1,innerHeight);layout();camera.updateProjectionMatrix();}
 const gl=renderer.getContext(),renderLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||2048;
+const viewport460=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
 const gpuDiagnostic430=new URLSearchParams(location.search).get('gpu')==='1';
 const gpu280=gpuDiagnostic430?new GpuTimer280(gl):null;
 const visibility430=new StaticVisibility430(env.cacheRoot,env.clusterStats.occluders,new URLSearchParams(location.search).get('occ')!=='0');
 const pacer430=new FramePacer430($('#fps'));
 const query290=new URLSearchParams(location.search);
 const console450=new ConsoleRuntime450(renderer,$('#fps'),{target:query290.get('consolefps')});
+const bench460=makeBenchmarkHUD460(query290.get('bench')==='1',highGraphics460,renderer);
 console450.assets.register('robot',()=>explorer410.robotReady430,10);
 console450.assets.register('clouds',()=>env.cloudReady450,9);
 const startupAssets450=['robot','clouds'];
@@ -84,7 +95,7 @@ renderer.info.autoReset=false;
 function baseQualityCap270(q){if(q==='ultrafixed')q='ultra';const budget=q==='ultra'?1650000:q==='high'?1725000:q==='low'?480000:750000;const limit=renderLimit;return Math.max(.4,Math.min(devicePixelRatio||1,q==='ultra'?2.1:q==='low'?.85:q==='high'?2.0:1.25,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),limit/Math.max(1,innerWidth,innerHeight)));}
 
 function qualityCap(q){
- return baseQualityCap270(q);
+ return highGraphics460?nativeRatio460(devicePixelRatio||1,innerWidth,innerHeight,renderLimit,viewport460[0],viewport460[1]):baseQualityCap270(q);
 }
 
 function applyBudget270(){
@@ -92,7 +103,7 @@ function applyBudget270(){
 }
 
 function setShadows(enabled,size=1024){renderer.shadowMap.enabled=enabled;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;shadowAt=-100;const n=Math.min(size,renderer.capabilities.maxTextureSize);if(key.shadow.mapSize.x!==n){key.shadow.map?.dispose();key.shadow.map=null;key.shadow.mapSize.set(n,n);}key.shadow.needsUpdate=true;shadow.visible=ready&&entered;}
-function setQuality(q){fncp290.invalidate();quality='high';budget.reset();adaptive270.reset();ratio=qualityCap(quality);setShadows(!fncp290.enabled&&(quality==='high'||isUltra()),isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:1.00;resize();}setQuality('high');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
+function setQuality(q){fncp290.invalidate();quality='high';budget.reset();adaptive270.reset();ratio=qualityCap(quality);setShadows(!fncp290.enabled&&(quality==='high'||isUltra()),highGraphics460?2048:isUltra()?1536:1024);env.setDetail(isUltra()?2:quality==='low'?0:1);env.setReflectionHz(budget.reflectionHz);env.setReflectionSize(budget.reflectionSize);renderer.toneMappingExposure=isUltra()?1.03:1.00;resize();}setQuality('high');let resizeID;addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{ratio=qualityCap(quality);resize();env.invalidateReflection()},120)});
 const faceAim=new T.Vector3(),faceCam=new T.Vector3(),smoothAim=new T.Vector3(0,1.15,0),front=new T.Vector3();
 
 let camDist260=2.75;
@@ -824,7 +835,13 @@ let topicNext=0,autoTopic='';const logicArgs={busy:false,topic:'',speechBusy:fal
 function logic(dt){logicArgs.busy=!!phase;if(t>=topicNext){autoTopic=currentTopic210();topicNext=t+30;}logicArgs.topic=autoTopic==='coding'||autoTopic==='editing'?'creative projects':autoTopic;logicArgs.speechBusy=speaking||voiceBusy220()||chatWaiting220;const ev=director.step(dt,logicArgs);if(ev){if(ev.walk){nextWorld=Math.min(nextWorld,t)}else{act=ev;actionStart=t;actionEnd=t+ev.duration;atmos.event(ev.state);if(ev.text)speech={text:ev.text,at:t+.35}}}schedule();attention();}
 function lights(world){
  const w=world.weather||{cloud:0,flash:0};
- const d=world.day*(1-w.cloud*.35);faceDay.value=d;faceNight.value=world.night??0;const lamp=d>.12?world.sun:world.moon;key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d+(w.flash||0);key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
+ const d=world.day*(1-w.cloud*.35);faceDay.value=d;faceNight.value=world.night??0;const lamp=d>.12?world.sun:world.moon;if(highGraphics460){
+ const sx=explorer410.mode?explorer410.x:pos.x;
+ const sz=explorer410.mode?explorer410.z:pos.z;
+ const sy=env.world410.surface(sx,sz)??0;
+ key.target.position.set(sx,sy,sz);
+ key.position.set(sx+lamp.x*16,sy+Math.max(.85,lamp.y*16),sz+lamp.z*16);
+}else key.position.set(lamp.x*9,Math.max(.85,lamp.y*9),1.2+lamp.z*9);const warmth=1-T.MathUtils.smoothstep(world.sun.y,.08,.55);key.intensity=.08+2.13*d+(w.flash||0);key.color.setRGB(.68+.32*d,.78+.18*d-.20*warmth*d,1-.38*warmth*d);ambient.intensity=.21+.76*d;ambient.color.setRGB(.60+.40*d,.73+.24*d,1);ambient.groundColor.setRGB(.25+.28*d,.31+.24*d,.42+.16*d);rim.position.set(-lamp.x*5,3,-lamp.z*5);rim.intensity=.15+1.33*d;rim.color.setRGB(.70+.30*d,.78+.10*d,1-.34*d);fill.intensity=.10+.41*d;}
 const pose430={action:'idle',state:'neutral',elapsed:0,duration:3,clock:-1,energy:0,active:false};
 function frame(now){requestAnimationFrame(frame);
  if(document.hidden||!ready){console450.reset();pacer430.reset();logicAcc=lightAcc=0;return;}
@@ -903,11 +920,12 @@ cameraStep(dt);
 
  env.updateLOD(camera,sceneTime,0);
  visibility430.update(camera);
- if(renderer.shadowMap.enabled&&sceneTime-shadowAt>=1/12){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}
+ if(renderer.shadowMap.enabled&&(highGraphics460||sceneTime-shadowAt>=1/12)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}
  if(gpu280)gpu280.begin();
  renderer.info.reset();
  try{renderer.render(scene,camera);}finally{if(gpu280)gpu280.end();}
  console450.report(now,pacer430,visibility430,gpu280?.ms??0);
+ bench460?.update(now,entered&&!cinema,gpu280?.ms??0);
 }
 document.addEventListener('click',()=>{
   if(entered)sound400.unlock();
@@ -920,4 +938,4 @@ document.addEventListener('click',()=>{
 
  addEventListener('pagehide',()=>sound400.pause());
 
- document.addEventListener('visibilitychange',()=>{console450.reset();pacer430.reset();logicAcc=lightAcc=0;if(document.hidden){stopVoice190();speaking=false;}});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){console450.dispose();visibility430.dispose();fncp290.dispose();gpu280?.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
+ document.addEventListener('visibilitychange',()=>{console450.reset();pacer430.reset();bench460?.reset();logicAcc=lightAcc=0;if(document.hidden){stopVoice190();speaking=false;}});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){bench460?.dispose();console450.dispose();visibility430.dispose();fncp290.dispose();gpu280?.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});

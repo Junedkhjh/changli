@@ -1,6 +1,7 @@
 
 import * as T from 'three';
 import {starTexture440,moonTexture440,skyFragment440,waterFragment440} from './sky-realism-v440.mjs?v=440';
+import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=460';
  import {spatialNature420}
  from './performance-v420.mjs?v=430';
  import {buildWorld410}
@@ -10,13 +11,13 @@ import {
  natureWind400,rain400
 } from './world-v400.mjs?v=430';
 import {addAmbientLife342} from './ambient-v342.mjs?v=430';
-import {addNature330} from './nature-v330.mjs?v=410';
+import {addNature330} from './nature-v330.mjs?v=460';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=420';
 import {mergeGeometries} from
  'three/addons/utils/BufferGeometryUtils.js';
 
-export function courtyard(scene){
+export function courtyard(scene,highGraphics460=false){
  const lod270=new ClusterLOD280();
  let cacheRev290=0;
  const mode290=new URLSearchParams(location.search).get('fncp');
@@ -238,7 +239,7 @@ export function courtyard(scene){
    }
   `,
 
-  fragmentShader:skyFragment440
+  fragmentShader:highGraphics460?skyHigh460(skyFragment440):skyFragment440
 
  });
 
@@ -857,7 +858,7 @@ for(const s of [-1,1]){
    }
   `,
 
-  fragmentShader:waterFragment440
+  fragmentShader:highGraphics460?waterHigh460(waterFragment440):waterFragment440
 
  });
 
@@ -869,7 +870,7 @@ for(const s of [-1,1]){
  ocean.rotation.x=-PI/2;
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
- const natureGroup400=addNature330(G,Z);
+ const natureGroup400=addNature330(G,Z,highGraphics460);
  const world410=buildWorld410(
   G,natureGroup400,clock,Z
  );
@@ -1045,6 +1046,7 @@ for(const s of [-1,1]){
  tick.setReflectionSize=()=>{};
  tick.invalidateReflection=()=>{};
 
+ if(highGraphics460)enhanceStatic460(G);
  tick.world410=world410;
  tick.cloudReady450=cloudReady450;
  return tick;
