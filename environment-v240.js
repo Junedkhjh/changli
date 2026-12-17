@@ -9,7 +9,7 @@ import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=4
  import {spatialNature420}
  from './performance-v420.mjs?v=430';
  import {buildWorld410}
- from './exploration-v410.mjs?v=430';
+ from './exploration-v410.mjs?v=490';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400

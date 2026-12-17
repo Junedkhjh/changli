@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {bridge490} from './bridge-v490.mjs?v=490';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const PI=Math.PI;
@@ -43,6 +44,8 @@ export function buildWorld410(parent,nature,clock,Z){
  }
 
  // BRIDGE TO FOREST
+ const legacyBridge490=new T.Group();
+ root.add(legacyBridge490);
 
  const slope=-Math.atan2(
   yEnd,end-start
@@ -51,7 +54,7 @@ export function buildWorld410(parent,nature,clock,Z){
  const length=Math.hypot(end-start,yEnd);
 
  const deck=box(
-  root,2.9,.18,length,
+  legacyBridge490,2.9,.18,length,
   0,yEnd/2-.09,Z+(start+end)/2,
   wood
  );
@@ -62,7 +65,7 @@ export function buildWorld410(parent,nature,clock,Z){
  for(const side of [-1,1]){
 
   const rail=box(
-   root,.09,.11,length,
+   legacyBridge490,.09,.11,length,
    side*1.38,yEnd/2+.72,
    Z+(start+end)/2,wood
   );
@@ -93,7 +96,8 @@ export function buildWorld410(parent,nature,clock,Z){
 
  posts.instanceMatrix.needsUpdate=true;
  posts.computeBoundingSphere();
- root.add(posts);
+ legacyBridge490.add(posts);
+ const bridgeModel490=bridge490(root,legacyBridge490,Z,start,end,yEnd);
 
  // GARDEN PATH
 
@@ -406,7 +410,7 @@ export function buildWorld410(parent,nature,clock,Z){
   if(Math.abs(x)<=1.12&&
      dz>=start&&dz<=end){
 
-   return bridgeHeight(dz);
+   return bridgeModel490.height(x,dz);
   }
 
   const a=Math.atan2(dz,x);
@@ -451,7 +455,8 @@ export function buildWorld410(parent,nature,clock,Z){
 
  return{
   surface,canMove,updateLOD,
-  bridgeHeight
+  bridgeHeight:r=>bridgeModel490.height(0,r),
+  prepareBridge490:bridgeModel490.prepare
  };
 }
 
