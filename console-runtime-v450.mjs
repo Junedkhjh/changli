@@ -4,7 +4,7 @@ export function parseTarget450(value){
 }
 export class FrameGate450{
  constructor(target=30){this.target=target;this.period=target?1000/target:0;this.reset();}
- reset(){this.last=-1;this.lastRAF=-1;this.refreshMs=0;this.skipped=0;}
+ reset(){this.next=-1;this.last=-1;this.lastRAF=-1;this.refreshMs=0;this.skipped=0;}
  accept(now){
   if(!Number.isFinite(now))return false;
   if(this.lastRAF>=0){
@@ -14,8 +14,30 @@ export class FrameGate450{
   this.lastRAF=now;
   // Skip complete frames, not pixels. Never issue catch-up renders.
   const tolerance=Math.min(1.5,this.period*.09);
-  if(this.last>=0&&this.period&&now-this.last<this.period-tolerance){this.skipped++;return false;}
-  this.last=now;return true;
+  if(!this.period){
+   this.last=now;
+   return true;
+  }
+
+  if(this.next<0||now-this.last>this.period*4){
+   this.next=now+this.period;
+   this.last=now;
+   return true;
+  }
+
+  if(now+tolerance<this.next){
+   this.skipped++;
+   return false;
+  }
+
+  this.next+=this.period*Math.max(
+   1,Math.floor(
+    (now+tolerance-this.next)/this.period
+   )+1
+  );
+
+  this.last=now;
+  return true;
  }
  get refreshHz(){return this.refreshMs>0?Math.round(1000/this.refreshMs):0;}
 }

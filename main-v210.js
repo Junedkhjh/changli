@@ -8,7 +8,7 @@ import {
 import {applyFaceRender,faceDay,faceNight} from './material-render-v210.js?v=413';
 import * as T from 'three';
 import {StaticVisibility430,FramePacer430,warmScene430} from './render-optimizer-v430.mjs';
-import {ConsoleRuntime450} from './console-runtime-v450.mjs?v=450';
+import {ConsoleRuntime450} from './console-runtime-v450.mjs?v=491';
 import {cinematicEnabled460,nativeRatio460,setAnisotropy460,makeBenchmarkHUD460} from './cinematic-v460.mjs?v=460';
 const highGraphics460=cinematicEnabled460(new URLSearchParams(location.search).get('graphics'));
  import {Explorer410}
@@ -73,6 +73,9 @@ const gpu280=gpuDiagnostic430?new GpuTimer280(gl):null;
 const visibility430=new StaticVisibility430(env.cacheRoot,env.clusterStats.occluders,new URLSearchParams(location.search).get('occ')!=='0');
 const pacer430=new FramePacer430($('#fps'));
 const query290=new URLSearchParams(location.search);
+
+ const shadowInterval491=
+  query290.get('shadowfps')==='full'?0:1/15;
 const console450=new ConsoleRuntime450(renderer,$('#fps'),{target:query290.get('consolefps')});
 const bench460=makeBenchmarkHUD460(query290.get('bench')==='1',highGraphics460,renderer);
 console450.assets.register('robot',()=>explorer410.robotReady430,10);
@@ -941,7 +944,7 @@ cameraStep(dt);
 
  env.updateLOD(camera,sceneTime,0);
  visibility430.update(camera);
- if(renderer.shadowMap.enabled&&(highGraphics460||sceneTime-shadowAt>=1/12)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}
+ if(renderer.shadowMap.enabled&&(sceneTime-shadowAt>=(highGraphics460?shadowInterval491:1/12)-0.0001)){renderer.shadowMap.needsUpdate=true;shadowAt=sceneTime;}
  if(gpu280)gpu280.begin();
  renderer.info.reset();
  try{renderer.render(scene,camera);}finally{if(gpu280)gpu280.end();}
