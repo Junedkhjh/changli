@@ -1,5 +1,7 @@
 
 import * as T from 'three';
+ import {createLake470,lakeShader470}
+ from './lake-v470.mjs?v=470';
 import {starTexture440,moonTexture440,skyFragment440,waterFragment440} from './sky-realism-v440.mjs?v=440';
 import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=460';
  import {spatialNature420}
@@ -871,6 +873,27 @@ for(const s of [-1,1]){
  ocean.position.set(0,-.47,Z);
  G.add(ocean);
  const natureGroup400=addNature330(G,Z,highGraphics460);
+
+ const lake470=
+  new URLSearchParams(location.search).get('water')==='legacy'
+  ?null:createLake470(
+   clock,Z,
+   natureGroup400.userData.ground,
+   natureGroup400.userData.shore
+  );
+
+ if(lake470){
+
+  Object.assign(
+   waterMat.uniforms,lake470.uniforms
+  );
+
+  waterMat.fragmentShader=
+   lakeShader470(waterMat.fragmentShader);
+
+  waterMat.needsUpdate=true;
+  ocean.name='SWZ Interactive Lake V4.7';
+ }
  const world410=buildWorld410(
   G,natureGroup400,clock,Z
  );
@@ -1019,7 +1042,8 @@ for(const s of [-1,1]){
    t,state.night||0,w.snow,weatherTier400
   );
 
-  wind400.update(t,w,weatherTier400);
+  lake470?.update(t,w);
+ wind400.update(t,w,weatherTier400);
   rainfall400.update(t,w,weatherTier400);
  };
 
@@ -1047,6 +1071,14 @@ for(const s of [-1,1]){
  tick.invalidateReflection=()=>{};
 
  if(highGraphics460)enhanceStatic460(G);
+ tick.lakeReady470=
+   lake470?.ready??Promise.resolve(true);
+
+ tick.bindLake470=(canvas,camera,allowed)=>
+  lake470?.bind(canvas,camera,allowed);
+
+ tick.disposeLake470=()=>lake470?.dispose();
+
  tick.world410=world410;
  tick.cloudReady450=cloudReady450;
  return tick;

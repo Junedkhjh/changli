@@ -24,10 +24,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=431';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs?v=431';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=460';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=470';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene,highGraphics460);
+
+ env.bindLake470(canvas,camera,()=>
+  ready&&entered&&!cinema&&$('#panel').hidden
+ );
 if(highGraphics460){
  key.shadow.camera.left=key.shadow.camera.bottom=-9;
  key.shadow.camera.right=key.shadow.camera.top=9;
@@ -70,7 +74,13 @@ const console450=new ConsoleRuntime450(renderer,$('#fps'),{target:query290.get('
 const bench460=makeBenchmarkHUD460(query290.get('bench')==='1',highGraphics460,renderer);
 console450.assets.register('robot',()=>explorer410.robotReady430,10);
 console450.assets.register('clouds',()=>env.cloudReady450,9);
-const startupAssets450=['robot','clouds'];
+console450.assets.register(
+  'lake-normal',()=>env.lakeReady470,9
+ );
+
+ const startupAssets450=[
+  'robot','clouds','lake-normal'
+ ];
 if(compressedReady450){console450.assets.register('compressed-clouds',()=>compressedReady450,8);startupAssets450.push('compressed-clouds');}
 const apexEnabled=false;
 
@@ -938,4 +948,4 @@ document.addEventListener('click',()=>{
 
  addEventListener('pagehide',()=>sound400.pause());
 
- document.addEventListener('visibilitychange',()=>{console450.reset();pacer430.reset();bench460?.reset();logicAcc=lightAcc=0;if(document.hidden){stopVoice190();speaking=false;}});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){bench460?.dispose();console450.dispose();visibility430.dispose();fncp290.dispose();gpu280?.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
+ document.addEventListener('visibilitychange',()=>{console450.reset();pacer430.reset();bench460?.reset();logicAcc=lightAcc=0;if(document.hidden){stopVoice190();speaking=false;}});requestAnimationFrame(frame);load();addEventListener('pagehide',()=>{clearTimeout(resizeID);clearTimeout(subtitleTimer);stopVoice190()});addEventListener('pagehide',e=>{if(!e.persisted){env.disposeLake470();bench460?.dispose();console450.dispose();visibility430.dispose();fncp290.dispose();gpu280?.dispose();}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fncp290.invalidate();$('#loading').hidden=false;$('#loadtext').textContent='Graphics context lost. Reload the page.'});
