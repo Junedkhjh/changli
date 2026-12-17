@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {starTexture440,moonTexture440,skyFragment440,waterFragment440} from './sky-realism-v440.mjs?v=440';
  import {spatialNature420}
  from './performance-v420.mjs?v=430';
  import {buildWorld410}
@@ -202,7 +203,9 @@ export function courtyard(scene){
  const solarTwilight={value:0};
  const solarVisible={value:1};
  const weatherCloud400={value:0};
- const stars400={value:starTexture400()};
+ const stars400={value:starTexture440()};
+ const moonSurface440={value:moonTexture440()};
+ const skyLatitude440={value:new T.Vector2(Math.sin(26.9124*Math.PI/180),Math.cos(26.9124*Math.PI/180))};
  const sidereal400={value:0};
  let weatherTier400=0;
 
@@ -212,6 +215,8 @@ export function courtyard(scene){
   uniforms:{
    clouds:{value:cloudMap},
    uStars:stars400,
+   uMoon440:moonSurface440,
+   uLat440:skyLatitude440,
    uSidereal:sidereal400,
    sun:{value:sun},
    moon:{value:moon},
@@ -230,122 +235,8 @@ export function courtyard(scene){
    }
   `,
 
-  fragmentShader:`
-   varying vec3 v;
-   uniform sampler2D clouds;
-   uniform sampler2D uStars;
-   uniform float uSidereal;
-   uniform vec3 sun;
-   uniform vec3 moon;
-   uniform float uDay;
-   uniform float uTwilight;
-   uniform float uSunVisible;
-   uniform float uWeather;
-   uniform float time;
+  fragmentShader:skyFragment440
 
-   void main(){
-
-    vec3 d=normalize(v);
-    float h=max(d.y,0.);
-    float a=atan(d.z,d.x)/6.283185+.5;
-
-    vec3 horizon=mix(
-  vec3(.012,.022,.055),
-  vec3(.82,.88,.91),
-  uDay
- );
- horizon=mix(
-  horizon,
-  vec3(.85,.25,.08),
-  uTwilight*.55
- );
-    vec3 zenith=mix(
-  vec3(.002,.006,.022),
-  vec3(.16,.39,.72),
-  uDay
- );
-
-    vec3 col=mix(
-     horizon,zenith,pow(h,.65)
-    );
-
-    col=mix(
-    col,
-    vec3(.29,.34,.42)*(.06+.94*uDay),
-    uWeather*.75
-  );
-
-  vec2 starUV=vec2(
-   fract(a+uSidereal),
-   asin(clamp(d.y,-1.,1.))/3.14159265+.5
-  );
-
-  col+=texture2D(uStars,starUV).rgb*
-    (1.-uDay)*(1.-uWeather*.90)*
-    smoothstep(.015,.16,h)*.85;
-
-  float s=max(dot(d,sun),0.);
-
-    col+=vec3(1.,.48,.11)*pow(s,9.)*.65*uTwilight;
-
-    vec2 uv=vec2(
-     a+time*.0007,
-     clamp(h,.015,.99)
-    );
-
-    float c=texture2D(clouds,uv).r;
-    float c2=texture2D(clouds,uv*2.).r;
-
-    float cloud=smoothstep(
-     .20,.74,c*.83+c2*.17
-    )*smoothstep(.02,.15,h);
-
-    vec3 shadow=vec3(.47,.53,.65);
-    vec3 lit=vec3(1.,.95,.88);
-
-    vec3 cloudColor=mix(
-     shadow,lit,smoothstep(.32,.83,c)
-    );
-
-    cloudColor*=mix(.035,1.,uDay);
- cloudColor+=vec3(.32,.14,.035)*pow(s,5.)*uTwilight;
-
-    col=mix(col,cloudColor,
-   clamp(cloud*(.58+uWeather*.9),0.,.99));
-
-    col+=vec3(1.,.84,.48)*
-     smoothstep(.998,.9996,s)*1.8*uSunVisible*(1.-uWeather*.92);
-
- float lunar=max(dot(d,moon),0.);
- float moonVisibility=smoothstep(-.03,.03,moon.y);
-
- if(lunar>.99984){
-
-  vec3 offset=(d-moon*lunar)/.018;
-  float rr=dot(offset,offset);
-
-  if(rr<1.){
-
-   vec3 surfaceNormal=normalize(
-    offset-moon*sqrt(max(0.,1.-rr))
-   );
-
-   float lunarLight=max(
-    0.,dot(surfaceNormal,sun)
-   );
-
-   col+=vec3(.69,.82,1.)*
-    (.018+lunarLight)*
-    moonVisibility*(1.-uDay*.85)*
-    (1.-uWeather*.85);
-  }
- }
-
-    gl_FragColor=vec4(col,1.);
-    ${tone290?'#include <tonemapping_fragment>':''}
-  #include <colorspace_fragment>
-   }
-  `
  });
 
  const sky=new T.Mesh(
@@ -963,58 +854,8 @@ for(const s of [-1,1]){
    }
   `,
 
-  fragmentShader:`
-   varying vec3 p;
-   uniform float time;
-   uniform vec3 sun;
-   uniform vec3 moon;
-   uniform float uDay;
-   uniform float uTwilight;
-   uniform float uSunVisible;
-   uniform float uWeather;
+  fragmentShader:waterFragment440
 
-   void main(){
-
-    float a=sin(p.x*2.4+p.z*3.1+time*.7);
-    float b=sin(p.x*7.-p.z*5.1-time*1.3);
-
-    vec3 n=normalize(
-     vec3(a*.035,1.,b*.025)
-    );
-
-    vec3 v=normalize(cameraPosition-p);
-
-    float fresnel=pow(
-     1.-max(dot(n,v),0.),3.
-    );
-
-    vec3 col=mix(
-     vec3(.035,.19,.16),
-     vec3(.35,.65,.73),
-     fresnel
-    );
-
-    float s=pow(
-     max(dot(reflect(-v,n),sun),0.),36.
-    );
-
-    col*=mix(.075,1.,uDay)*
-  (1.-uWeather*.36);
- col+=vec3(1.,.67,.29)*s*uSunVisible;
-
- float lunarSpec=pow(
-  max(dot(reflect(-v,n),moon),0.),48.
- );
-
- col+=vec3(.22,.35,.55)*
-  lunarSpec*(1.-uDay)*smoothstep(-.03,.03,moon.y);
-    col+=(a+b)*.013*mix(.12,1.,uDay);
-
-    gl_FragColor=vec4(col,1.);
-    ${tone290?'#include <tonemapping_fragment>':''}
-  #include <colorspace_fragment>
-   }
-  `
  });
 
  const ocean=new T.Mesh(
@@ -1132,8 +973,8 @@ for(const s of [-1,1]){
     now,latitude,ha,decl,moon
    );
 
-   sidereal400.value=
-    ((now.getTime()/86164090)%1+1)%1;
+   const siderealDegrees440=280.46061837+360.98564736629*((ms-Date.UTC(2000,0,1,12))/86400000)+longitude;
+   sidereal400.value=((siderealDegrees440/360)%1+1)%1;
 
    scene.fog.density=state.weather.fog;
 
@@ -1148,9 +989,9 @@ for(const s of [-1,1]){
    state.phase=state.hour/24;
 
    scene.fog.color.setRGB(
-    T.MathUtils.lerp(.012,.71,day),
-    T.MathUtils.lerp(.022,.81,day),
-    T.MathUtils.lerp(.055,.88,day)
+    T.MathUtils.lerp(.009,.43,day)+twilight*.13,
+    T.MathUtils.lerp(.014,.64,day)+twilight*.033,
+    T.MathUtils.lerp(.029,.83,day)+twilight*.009
    );
 
    const minute=Math.floor(second/60);
