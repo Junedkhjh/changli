@@ -23,5 +23,50 @@ for n in ('floor-albedo.png','floor-normal.png','floor-surface.png'):
     assert h[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',h[16:24])==(4096,4096),n
 pfile=json.loads((out/'bridge-profile.json').read_text())
 assert len(pfile['heights'])==pfile['nx']*pfile['nz'] and pfile['length']>0
+
+# Godot GLTF sampler compatibility fix.
+for name in ("changli.glb", "robot.glb", "bridge.glb"):
+    path = out / name
+    raw = path.read_bytes()
+
+    length, kind = struct.unpack_from("<II", raw, 12)
+    assert kind == 0x4E4F534A, "Invalid GLB JSON"
+
+    doc = json.loads(raw[20:20+length])
+    samplers = doc.get("samplers", [])
+    repaired = 0
+
+    for tex in doc.get("textures", []):
+        idx = tex.get("sampler")
+
+        if idx is not None and not (
+            isinstance(idx, int)
+            and 0 <= idx < len(samplers)
+        ):
+            tex.pop("sampler")
+            repaired += 1
+
+    if repaired:
+        data = json.dumps(
+            doc, separators=(",", ":")
+        ).encode("utf-8")
+
+        data += b" " * ((-len(data)) % 4)
+        tail = raw[20+length:]
+
+        result = struct.pack(
+            "<4sII", b"glTF", 2,
+            20+len(data)+len(tail)
+        )
+
+        result += struct.pack(
+            "<II", len(data), 0x4E4F534A
+        ) + data + tail
+
+        path.write_bytes(result)
+        manifest[name] = hashlib.sha256(result).hexdigest()
+
+    print(f"PASS: {name}: {repaired} invalid samplers repaired")
+
 (out/'asset-hashes.json').write_text(json.dumps(manifest,indent=2))
 print('PASS: source GLBs, 4K textures and bridge profile prepared without resizing')
