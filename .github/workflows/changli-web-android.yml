@@ -1,0 +1,42 @@
+name: Changli Web Android
+on:
+  push:
+    branches: [web-android-v1]
+    paths: ['web-android/**', '.github/workflows/changli-web-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            web-android
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install required SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Compile and verify Android APK
+        shell: bash
+        env:
+          SWZ_KEYSTORE_B64: ${{ secrets.SWZ_WEB_KEYSTORE_B64 }}
+          SWZ_KEYSTORE_PASSWORD: ${{ secrets.SWZ_WEB_KEYSTORE_PASSWORD }}
+          SWZ_KEY_ALIAS: ${{ secrets.SWZ_WEB_KEY_ALIAS }}
+          SWZ_KEY_PASSWORD: ${{ secrets.SWZ_WEB_KEY_PASSWORD }}
+        run: bash web-android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SWZ-Changli-Web-APK
+          path: web-android/output/SWZ-Changli-Web.apk
+          if-no-files-found: error

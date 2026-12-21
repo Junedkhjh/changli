@@ -1,0 +1,5 @@
+# SWZ Changli Web Android V1
+
+This Android shell loads the live https://swz-changli-v32.pages.dev/ site with consolefps=native. It preserves the website and uses Android System WebView, not a native recreation. Internet and a recent Android System WebView are required. No arbitrary JS bridge, proxy, extra permissions or GPU-driver changes. The high refresh-rate preference and hardware acceleration do not guarantee higher FPS. Login sessions are separate from the external browser. For email login links, open the final same-origin callback in this app if Android offers the choice; verified App Links require a site-side assetlinks.json (not changed here).
+
+Build through the dedicated web-android-v1 GitHub Actions workflow. The default CI signing key is generated per run, suitable for testing only; upgrades between builds may need uninstall/reinstall. Configure the four SWZ_WEB_KEY* workflow secrets with a stable private keystore before distributing updates. Never commit keystore credentials. The APK version is 1.0.0. No web assets are bundled, so it follows future deployments.
