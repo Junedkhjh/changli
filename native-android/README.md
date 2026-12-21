@@ -1,0 +1,6 @@
+# SWZ Changli Native v1 — exploration alpha
+Native Godot 4.4.1 Mobile renderer, no WebView, no web server needed at runtime. Application frame limit is 0; VSync is requested off (Android/driver may still limit). Full asset dimensions retained. Source assets copied locally from the existing Changli repository; do not redistribute assets without permission.
+
+This is a **partial port**, not the original website running in an APK. Includes original Changli, idle animation when the named clip is available, robot, bridge/deck height profile, original 4K floor maps, approximate original terrain, instanced trees, rebuilt simpler sanctuary, native lake shader, approximate local day/night and touch exploration. Does not include the exact web architecture, weather, particles, original water interaction, NPC autonomy/voice/AI/account logic, original animation state machine or full collision engine. No APK has been built or device-tested in the authoring environment.
+
+Run `python3 native-android/prepare_assets.py` from checkout, open project in Godot 4.4.1 or use the GitHub Actions workflow. The workflow builds a debug-signed ARM64 APK for personal testing. CI debug keys are not stable release keys, so subsequent APKs may require uninstalling the old test build. No app Internet permission. Android thermal protections unchanged.

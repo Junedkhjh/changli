@@ -1,0 +1,5 @@
+.godot/
+assets/
+*.apk
+
+__pycache__/
