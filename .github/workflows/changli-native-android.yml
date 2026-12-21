@@ -16,14 +16,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Prepare original model and textures
         run: python3 native-android/prepare_assets.py
       - name: Install Godot and Android export tools
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
           base=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
           curl -fL --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           curl -fL --retry 3 "$base/Godot_v4.4.1-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
