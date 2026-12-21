@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {oceanGeometry500,oceanVertex500,oceanFragment500} from './ocean-v500.mjs?v=500';
  import {prepareFloor480}
  from './floor-v480.mjs?v=480';
  import {createLake470,lakeShader470}
@@ -895,6 +896,17 @@ for(const s of [-1,1]){
 
   waterMat.needsUpdate=true;
   ocean.name='SWZ Interactive Lake V4.7';
+  if(new URLSearchParams(location.search).get('water')!=='470'){
+   const geometry500=oceanGeometry500(T);
+   const vertex500=oceanVertex500(waterMat.vertexShader);
+   const fragment500=oceanFragment500(waterMat.fragmentShader);
+   ocean.geometry.dispose();ocean.geometry=geometry500;
+   waterMat.vertexShader=vertex500;
+   waterMat.fragmentShader=fragment500;
+   waterMat.needsUpdate=true;
+   ocean.name='SWZ Ocean V5.0';
+   ocean.renderOrder=100;
+  }
  }
  const world410=buildWorld410(
   G,natureGroup400,clock,Z
