@@ -78,6 +78,16 @@ export class StaticVisibility430{
    this.scores[j]=score;this.ids[j]=i;
   }
  }
+ pruneDetached540(root){
+  const before=this.items.length;
+  this.items=this.items.filter(a=>{
+   let node=a.o;while(node&&node!==root)node=node.parent;
+   if(node===root)return true;
+   a.o.visible=a.visible;a.o.frustumCulled=a.frustum;a.o.matrixAutoUpdate=a.localAuto;a.o.matrixWorldAutoUpdate=a.worldAuto;
+   return false;
+  });
+  return before-this.items.length;
+ }
  update(camera){
   camera.updateWorldMatrix(true,false);
   this.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);

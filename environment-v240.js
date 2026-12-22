@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {prepareImpostors530,prepareCloud530} from './impostor-v530.mjs?v=530';
 import {prepareForest520} from './forest-v520.mjs?v=520';
-import {loadOceanModel510} from './ocean-model-v510.mjs?v=510';
+import {loadOceanModel510} from './ocean-model-v510.mjs?v=540';
 import {oceanGeometry500,oceanVertex500,oceanFragment500} from './ocean-v500.mjs?v=500';
  import {prepareFloor480}
  from './floor-v480.mjs?v=480';
@@ -221,6 +221,7 @@ export function courtyard(scene,highGraphics460=false){
  const sidereal400={value:0};
  let weatherTier400=0;
 
+ const opt540=new URLSearchParams(location.search).get('opt540')!=='0';
  const skyMat=new T.ShaderMaterial({
   side:T.BackSide,
   depthWrite:false,
@@ -244,6 +245,7 @@ export function courtyard(scene,highGraphics460=false){
     v=position;
     gl_Position=projectionMatrix*
      modelViewMatrix*vec4(position,1.);
+    ${opt540?'gl_Position.z=gl_Position.w;':''}
    }
   `,
 
@@ -258,7 +260,7 @@ export function courtyard(scene,highGraphics460=false){
  );
 
  sky.position.z=Z;
- sky.renderOrder=-10;
+ sky.renderOrder=opt540?1000:-10;
  G.add(sky);
 
  // DETAILED CIRCULAR FLOOR

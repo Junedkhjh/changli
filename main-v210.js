@@ -7,7 +7,7 @@ import {
 } from './performance-v230.mjs?v=430';
 import {applyFaceRender,faceDay,faceNight} from './material-render-v210.js?v=413';
 import * as T from 'three';
-import {StaticVisibility430,FramePacer430,warmScene430} from './render-optimizer-v430.mjs';
+import {StaticVisibility430,FramePacer430,warmScene430} from './render-optimizer-v430.mjs?v=540';
 import {ConsoleRuntime450} from './console-runtime-v450.mjs?v=491';
 import {cinematicEnabled460,nativeRatio460,setAnisotropy460,makeBenchmarkHUD460} from './cinematic-v460.mjs?v=460';
 const highGraphics460=cinematicEnabled460(new URLSearchParams(location.search).get('graphics'));
@@ -24,7 +24,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadModel190} from './model-loader-v190.mjs';
 import {initVoice190,speak200 as speak190,stopVoice200 as stopVoice190,voiceBusy220} from './voice-v210.mjs?v=431';
 import {initAI200,chat200,cancelChat200,aiEnabled200,currentTopic210,aiStatus200} from './ai-v210.mjs?v=431';
-import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=530';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
+import {Director,resolve} from './director-v160.mjs';import {Atmosphere,TopicMemory,damp} from './continuity.mjs';import {courtyard} from './environment-v240.js?v=540';import {ease,angle,turns,chooseStop,travelSpeed} from './native-motion.mjs';
 const $=s=>document.querySelector(s),director=new Director(),atmos=new Atmosphere();let storage;try{storage=localStorage}catch{}const memory=new TopicMemory(storage);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.06,75);camera.position.set(0,1.28,4.55);camera.lookAt(0,1.15,0);const base=new T.Group();scene.add(base);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=false;$('#stage').append(renderer.domElement);let canvas=renderer.domElement;
 const ambient=new T.HemisphereLight(0xffeee9,0x8793a5,1.18);scene.add(ambient);function light(c,i,x,y,z){let o=new T.DirectionalLight(c,i);o.position.set(x,y,z);scene.add(o);return o;}let key=light(0xffe8d6,1.45,3,5,6);const rim=light(0xffb777,.7,-4,3,-2),fill=light(0xc5d6ff,.55,3,2,-4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.1;key.shadow.camera.far=30;key.shadow.radius=2;key.target.position.set(0,0,1.2);scene.add(key.target);key.shadow.normalBias=.012;key.shadow.bias=-.0002;const env=courtyard(scene,highGraphics460);
@@ -71,6 +71,9 @@ const viewport460=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
 const gpuDiagnostic430=new URLSearchParams(location.search).get('gpu')==='1';
 const gpu280=gpuDiagnostic430?new GpuTimer280(gl):null;
 const visibility430=new StaticVisibility430(env.cacheRoot,env.clusterStats.occluders,new URLSearchParams(location.search).get('occ')!=='0');
+if(new URLSearchParams(location.search).get('opt540')!=='0'){
+ env.forestReady520.then(()=>{const removed=visibility430.pruneDetached540(env.cacheRoot);console.info('V5.4 removed stale visibility entries',removed);});
+}
 const pacer430=new FramePacer430($('#fps'));
 const query290=new URLSearchParams(location.search);
 
