@@ -1,0 +1,49 @@
+name: Export original Changli grass
+on:
+  push:
+    branches: [forest-model-v520]
+    paths: ['forest-source/**', '.github/workflows/changli-forest-bake.yml', 'forest-v520.mjs', 'assets/forest520/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://download.blender.org/release/Blender4.4
+          file=blender-4.4.3-linux-x64.tar.xz
+          curl -fL --retry 3 "$base/$file" -o "$file"
+          curl -fL --retry 3 "$base/blender-4.4.3.sha256" -o blender.sha256
+          grep -F "$file" blender.sha256 | sha256sum -c -
+          tar -xJf "$file"
+          echo "BLENDER=$RUNNER_TEMP/blender-4.4.3-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Export supplied grass geometry
+        run: |
+          "$BLENDER" -b forest-source/original-grass.blend -t 4 --python-exit-code 1 --python forest-source/export.py
+          test -s assets/forest520/grass-model.json
+          python3 forest-source/verify.py
+          node --check forest-v520.mjs
+          node --input-type=module --check < nature-v330.mjs
+          node --input-type=module --check < environment-v240.js
+          node --input-type=module --check < main-v210.js
+          node --input-type=module --check < world-v400.mjs
+          node cloudflare-build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-forest-v520
+          path: assets/forest520/
+          if-no-files-found: error
+      - name: Commit verified export to isolated branch
+        if: github.ref == 'refs/heads/forest-model-v520'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/forest520/grass-model.json assets/forest520/grass-*.f32
+          git diff --cached --quiet || git commit -m 'Export original supplied grass geometry V5.2'
+          git push origin HEAD:forest-model-v520

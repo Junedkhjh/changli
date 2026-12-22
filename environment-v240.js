@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {prepareForest520} from './forest-v520.mjs?v=520';
 import {loadOceanModel510} from './ocean-model-v510.mjs?v=510';
 import {oceanGeometry500,oceanVertex500,oceanFragment500} from './ocean-v500.mjs?v=500';
  import {prepareFloor480}
@@ -15,9 +16,9 @@ import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=4
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
-} from './world-v400.mjs?v=430';
+} from './world-v400.mjs?v=520';
 import {addAmbientLife342} from './ambient-v342.mjs?v=430';
-import {addNature330} from './nature-v330.mjs?v=460';
+import {addNature330} from './nature-v330.mjs?v=520';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=420';
 import {mergeGeometries} from
@@ -920,6 +921,8 @@ for(const s of [-1,1]){
  );
  spatialNature420(natureGroup400);
  const wind400=natureWind400(natureGroup400);
+ const forestReady520=new URLSearchParams(location.search).get('forest')==='legacy'
+  ?Promise.resolve(true):prepareForest520(T,natureGroup400).catch(e=>{console.error('Original forest V5.2 unavailable',e);return false;});
  const rainfall400=rain400(G,Z);
  const ambient340=addAmbientLife342(G,Z);
 
@@ -1106,5 +1109,6 @@ for(const s of [-1,1]){
 
  tick.world410=world410;
  tick.cloudReady450=cloudReady450;
+ tick.forestReady520=forestReady520;
  return tick;
 }

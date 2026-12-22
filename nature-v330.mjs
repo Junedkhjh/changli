@@ -144,6 +144,7 @@ export function addNature330(parent, Z = 2.25, highGraphics460=false) {
     tex.dispose();
   }
   group.add(land);
+  group.userData.terrain520=land;
 
   // Batched vegetation for mobile performance.
 

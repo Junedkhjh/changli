@@ -1,0 +1,12 @@
+{
+  "grassArchiveSha256": "60283aa1dc39d22e4dd6d662cf36d61dcec0814f1c9adaaf3557eb6a5d3e5ccf",
+  "groundArchiveSha256": "40cec3666a01b181665ed6b0092069d0e8d908df1225c0e9da61e01e6abba457",
+  "blendSha256": "58943c416437db58413530e7e07f81576bd6bece1efb8a897c34a6a5d0d9f3d6",
+  "textureSize": 2048,
+  "groundSurfaceChannels": {
+    "r": "AO",
+    "g": "roughness",
+    "b": "height (stored, not applied to collision geometry)"
+  },
+  "grassLod": 2
+}
