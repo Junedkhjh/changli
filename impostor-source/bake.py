@@ -48,8 +48,8 @@ def bake(name):
     if height<=1e-5:raise RuntimeError('Invalid height '+name)
     # All angles share an orthographic square; no animation scale jumps.
     frame=max((v-center).length for v in pts)*2.10
-    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=12
-    scene.cycles.use_denoising=True;scene.render.film_transparent=True
+    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=24
+    scene.cycles.use_denoising=False;scene.render.film_transparent=True
     scene.render.resolution_x=scene.render.resolution_y=384 if name=='tree' else 256;scene.render.resolution_percentage=100
     scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.color_depth='8'
     scene.view_settings.view_transform='Standard';scene.view_settings.look='None';scene.view_settings.exposure=0;scene.view_settings.gamma=1
