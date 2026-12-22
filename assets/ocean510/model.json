@@ -1,0 +1,65 @@
+{
+  "version": 510,
+  "sourceSha256": "7e1d39e5524cc601a78e186a5d314251185f1a0f9afe043bc543077cf3e14e1c",
+  "object": "Plane",
+  "modifier": "Ocean",
+  "sourceFrames": [
+    1,
+    250
+  ],
+  "frames": [
+    1,
+    29,
+    56,
+    84,
+    112,
+    139,
+    167,
+    195,
+    222,
+    250
+  ],
+  "fps": 24.0,
+  "vertices": 203401,
+  "indices": 1215000,
+  "width": 1024,
+  "rows": 199,
+  "height": 1990,
+  "deltaMin": [
+    -2.984912872314453,
+    -0.19999998807907104,
+    -7.552051544189453
+  ],
+  "deltaRange": [
+    5.969823837280273,
+    0.36877018213272095,
+    15.104106903076172
+  ],
+  "fitScale": [
+    2.318249464035034,
+    0.07511354982852936,
+    2.266441822052002
+  ],
+  "manualOceanTime": false,
+  "viewportResolution": 15,
+  "renderResolution": 1,
+  "ior": 1.4500000476837158,
+  "materials": [
+    {
+      "name": "Material.001",
+      "nodes": [
+        {
+          "type": "BSDF_PRINCIPLED",
+          "IOR": 1.4500000476837158,
+          "Roughness": 0.0,
+          "Transmission Weight": 0.0
+        }
+      ]
+    }
+  ],
+  "maxQuantizationError": [
+    0.01170553732663393,
+    0.0007230787887237966,
+    0.029615895822644234
+  ]
+}
