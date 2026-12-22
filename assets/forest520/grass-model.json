@@ -1,0 +1,32 @@
+{
+  "version": 520,
+  "sourceSha256": "58943c416437db58413530e7e07f81576bd6bece1efb8a897c34a6a5d0d9f3d6",
+  "lod": 2,
+  "variants": [
+    {
+      "object": "grass_medium_01_mid_a_LOD2",
+      "file": "grass-0.f32",
+      "vertices": 1977,
+      "triangles": 659,
+      "sha256": "4b31610877ada69310976af823d88b65d55e02a50bbc2f10e71c171a75ccff61",
+      "sourceHeight": 0.1989445211365819
+    },
+    {
+      "object": "grass_medium_01_mid_b_LOD2",
+      "file": "grass-1.f32",
+      "vertices": 1002,
+      "triangles": 334,
+      "sha256": "55d43042bd442e65bae0de264d5b89dd191f043c6e7ed4fdb755dd414bbc95b4",
+      "sourceHeight": 0.1777215690817684
+    },
+    {
+      "object": "grass_medium_01_mid_c_LOD2",
+      "file": "grass-2.f32",
+      "vertices": 1044,
+      "triangles": 348,
+      "sha256": "c29b7c8f289076f4aa4fcf5d130edcd1bb50902547645efcf49ec5c58cd450c5",
+      "sourceHeight": 0.1309638130478561
+    }
+  ],
+  "textureSize": 2048
+}

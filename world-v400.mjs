@@ -230,7 +230,7 @@ export function natureWind400(group){
      factor=[1,1,.85,.65,.45][tier]||.45;
     }
 
-    e.mesh.count=Math.floor(e.count*factor);
+    e.mesh.count=Math.min(Math.floor(e.count*factor),e.mesh.userData.forestMax520??e.count);
    }
   }
  };
