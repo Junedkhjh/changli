@@ -1,0 +1,45 @@
+name: Bake Changli multi-angle impostors
+on:
+  push:
+    branches: [impostor-v530]
+    paths: ['impostor-source/**','.github/workflows/changli-impostor-bake.yml','impostor-v530.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and image processing
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender python3-numpy python3-pil
+      - name: Fetch source models
+        run: |
+          /usr/bin/python3 impostor-source/fetch.py
+          /usr/bin/python3 -c "from PIL import Image; import os; Image.open('assets/forest520/grass-color.webp').convert('RGBA').save(os.environ['RUNNER_TEMP']+'/swz-impostor-inputs/grass-color.png')"
+      - name: Bake 48 orthographic source views
+        run: blender -b -t 4 --python-exit-code 1 --python impostor-source/bake.py
+      - name: Pack and validate atlases and cloud field
+        run: |
+          /usr/bin/python3 impostor-source/pack.py
+          node --check impostor-v530.mjs
+          node --check exploration-v410.mjs
+          node --input-type=module --check < environment-v240.js
+          node --input-type=module --check < main-v210.js
+          node cloudflare-build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changli-impostor-v530
+          path: assets/impostor530/
+          if-no-files-found: error
+      - name: Commit verified atlas to isolated branch
+        if: github.ref == 'refs/heads/impostor-v530'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/impostor530
+          git diff --cached --quiet || git commit -m 'Bake original source impostor atlases V5.3'
+          git push origin HEAD:refs/heads/impostor-v530

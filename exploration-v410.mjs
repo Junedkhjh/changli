@@ -156,6 +156,7 @@ export function buildWorld410(parent,nature,clock,Z){
  blossoms.instanceColor.needsUpdate=true;
  blossoms.computeBoundingSphere();
 
+ blossoms.name='Forest Garden Flowers V530';
  garden.add(blossoms);
 
  // WATERFALL AND POND
