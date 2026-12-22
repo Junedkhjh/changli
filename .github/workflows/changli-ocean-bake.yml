@@ -15,7 +15,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Evaluate original Blender mesh and animation
         run: |
           blender -b water-source/original.blend -t 4 --python-exit-code 1 --python water-source/bake.py
