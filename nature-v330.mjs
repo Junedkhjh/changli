@@ -22,7 +22,7 @@ export function addNature330(parent, Z = 2.25, highGraphics460=false) {
       + 1.2*Math.cos(a*5);
   }
 
-  function ground(x,z) {
+  function baseGround(x,z) {
     const a = Math.atan2(z-Z,x);
     const r = Math.hypot(x,z-Z);
     const d = r-shore(a);
@@ -34,6 +34,28 @@ export function addNature330(parent, Z = 2.25, highGraphics460=false) {
     return -.73
       + smooth(d,0,6)*(.95+hills*.28)
       + smooth(d,8,35)*(4.0+hills*1.8);
+  }
+
+
+  const bridgeEnd521=baseGround(0,Z+19.5)+.035;
+
+  function ground(x,z){
+    const y=baseGround(x,z);
+    const r=z-Z;
+
+    const weight=
+      (1-smooth(Math.abs(x),2,4))*
+      smooth(r,6.1,7.1)*
+      (1-smooth(r,19.5,21.5));
+
+    const t=clamp((r-7.1)/12.4,0,1);
+
+    const clearance=
+      .12-.055*smooth(r,18,19.5);
+
+    const cap=bridgeEnd521*t-clearance;
+
+    return y+(Math.min(y,cap)-y)*weight;
   }
 
   // Detailed rolling green terrain.
@@ -197,7 +219,7 @@ export function addNature330(parent, Z = 2.25, highGraphics460=false) {
    p=randomSpot410(min,max);
 
   }while(
-   (p.z>Z+15&&p.z<Z+29&&Math.abs(p.x)<4.3)
+   (p.z>Z+7&&p.z<Z+29&&Math.abs(p.x)<4.3)
    ||Math.hypot(p.x+10,p.z-(Z+29))<3.6
   );
 
@@ -377,6 +399,7 @@ export function addNature330(parent, Z = 2.25, highGraphics460=false) {
   finish(rocks);
 
   group.userData.ground=ground;
+ group.userData.baseGround521=baseGround;
  group.userData.shore=shore;
  return group;
 }

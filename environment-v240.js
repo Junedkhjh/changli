@@ -12,13 +12,13 @@ import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=4
  import {spatialNature420}
  from './performance-v420.mjs?v=430';
  import {buildWorld410}
- from './exploration-v410.mjs?v=490';
+ from './exploration-v410.mjs?v=521';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
 } from './world-v400.mjs?v=520';
 import {addAmbientLife342} from './ambient-v342.mjs?v=430';
-import {addNature330} from './nature-v330.mjs?v=520';
+import {addNature330} from './nature-v330.mjs?v=521';
 import {bakeFloor270} from './render-v270.mjs';
 import {ClusterLOD280} from './render-v280.mjs?v=420';
 import {mergeGeometries} from

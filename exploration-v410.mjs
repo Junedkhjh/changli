@@ -16,7 +16,8 @@ export function buildWorld410(parent,nature,clock,Z){
 
  const start=7.1,end=19.5;
 
- const yEnd=ground(0,Z+end)+.035;
+ const baseGround=nature.userData.baseGround521||ground;
+ const yEnd=baseGround(0,Z+end)+.035;
 
  const bridgeHeight=r=>
   T.MathUtils.lerp(
@@ -105,45 +106,9 @@ export function buildWorld410(parent,nature,clock,Z){
  garden.name='Forest Garden';
  root.add(garden);
 
- const pathPos=[],pathIndices=[];
 
- for(let i=0;i<=36;i++){
-
-  const r=end+i*.23;
-
-  for(const x of [-1.12,1.12]){
-   pathPos.push(
-    x,ground(x,Z+r)+.045,Z+r
-   );
-  }
-
-  if(i<36){
-
-   const k=i*2;
-
-   pathIndices.push(
-    k,k+2,k+1,
-    k+1,k+2,k+3
-   );
-  }
- }
-
- const pathGeo=new T.BufferGeometry();
-
- pathGeo.setAttribute(
-  'position',
-  new T.Float32BufferAttribute(pathPos,3)
- );
-
- pathGeo.setIndex(pathIndices);
- pathGeo.computeVertexNormals();
-
- garden.add(new T.Mesh(
-  pathGeo,
-  new T.MeshStandardMaterial({
-   color:0xa79a7d,roughness:1
-  })
- ));
+ // V5.2.1: Use continuous original PBR terrain.
+ // Remove mismatched beige path overlay.
 
  // FLOWER GARDEN
 
@@ -411,6 +376,11 @@ export function buildWorld410(parent,nature,clock,Z){
      dz>=start&&dz<=end){
 
    return bridgeModel490.height(x,dz);
+  }
+
+  // Continuous bridge-to-forest exit.
+  if(Math.abs(x)<=1.12&&dz>end&&dz<=28){
+   return ground(x,z);
   }
 
   const a=Math.atan2(dz,x);
