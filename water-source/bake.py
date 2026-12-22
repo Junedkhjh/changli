@@ -12,7 +12,24 @@ start,end=scene.frame_start,scene.frame_end
 if end<=start:raise RuntimeError('Source animation has no frame range')
 fps=scene.render.fps/scene.render.fps_base
 
+
+fixed_faces = None
+fixed_indices = None
+fixed_winding = None
+
+def canonical_faces(mesh):
+    faces = []
+
+    for poly in mesh.polygons:
+        v = tuple(poly.vertices)
+        k = v.index(min(v))
+        faces.append(v[k:] + v[:k])
+
+    return sorted(faces)
+
 def sample(frame, topology=False, manual=False):
+    global fixed_faces, fixed_indices, fixed_winding
+
     scene.frame_set(int(frame))
     if manual:
         mod.time=initial_time+(frame-start)/fps
@@ -28,9 +45,39 @@ def sample(frame, topology=False, manual=False):
         # Blender Z-up -> Three.js Y-up, proper right-handed rotation.
         p=p[:,[0,2,1]].copy();p[:,2]*=-1
         normals=normals[:,[0,2,1]].copy();normals[:,2]*=-1
-        mesh.calc_loop_triangles();indices=np.empty(len(mesh.loop_triangles)*3,dtype=np.int32);mesh.loop_triangles.foreach_get('vertices',indices)
-        if np.linalg.det(M[:3,:3])<0:indices=indices.reshape(-1,3)[:,[0,2,1]].copy().ravel()
-        return p,normals,indices.astype('<u4')
+        faces = canonical_faces(mesh)
+        winding = np.linalg.det(M[:3,:3]) < 0
+
+        if fixed_faces is None:
+            mesh.calc_loop_triangles()
+
+            indices = np.empty(
+                len(mesh.loop_triangles)*3,
+                dtype=np.int32
+            )
+
+            mesh.loop_triangles.foreach_get(
+                'vertices', indices
+            )
+
+            if winding:
+                indices = indices.reshape(-1,3)[:,[0,2,1]].copy().ravel()
+
+            fixed_faces = faces
+            fixed_winding = winding
+            fixed_indices = indices.astype('<u4')
+
+            print("Original vertices:", n)
+            print("Original polygons:", len(faces))
+            print("Original triangles:", len(indices)//3)
+
+        elif faces != fixed_faces or winding != fixed_winding:
+            raise RuntimeError(
+                f"Actual polygon topology changed at frame {frame}: "
+                f"{n} vertices, {len(faces)} polygons"
+            )
+
+        return p, normals, fixed_indices
     finally: ev.to_mesh_clear()
 
 scene.frame_set(start);initial_time=mod.time
