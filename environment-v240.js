@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {prepareImpostors530,prepareCloud530} from './impostor-v530.mjs?v=530';
 import {prepareForest520} from './forest-v520.mjs?v=520';
 import {loadOceanModel510} from './ocean-model-v510.mjs?v=510';
 import {oceanGeometry500,oceanVertex500,oceanFragment500} from './ocean-v500.mjs?v=500';
@@ -12,7 +13,7 @@ import {skyHigh460,waterHigh460,enhanceStatic460} from './cinematic-v460.mjs?v=4
  import {spatialNature420}
  from './performance-v420.mjs?v=430';
  import {buildWorld410}
- from './exploration-v410.mjs?v=521';
+ from './exploration-v410.mjs?v=530';
 import {
  weather400,starTexture400,moon400,
  natureWind400,rain400
@@ -250,6 +251,8 @@ export function courtyard(scene,highGraphics460=false){
 
  });
 
+ const useImpostors530=new URLSearchParams(location.search).get('impostor')!=='legacy';
+ const cloudsReady530=useImpostors530?prepareCloud530(T,skyMat,skyFragment440).then(ok=>{cacheRev290++;return ok;}).catch(e=>{console.warn('Cloud field fallback',e);return false;}):Promise.resolve(false);
  const sky=new T.Mesh(
   new T.SphereGeometry(65,40,24),skyMat
  );
@@ -923,6 +926,11 @@ for(const s of [-1,1]){
  const wind400=natureWind400(natureGroup400);
  const forestReady520=new URLSearchParams(location.search).get('forest')==='legacy'
   ?Promise.resolve(true):prepareForest520(T,natureGroup400).catch(e=>{console.error('Original forest V5.2 unavailable',e);return false;});
+ let impostors530=null;
+ const forestReady530=forestReady520.then(async ok=>{
+  if(!ok||!useImpostors530||new URLSearchParams(location.search).get('forest')==='legacy')return ok;
+  impostors530=await prepareImpostors530(T,natureGroup400,G,clock,solarDay,weatherCloud400);return true;
+ }).catch(e=>{console.warn('Impostor fallback to V5.2',e);return false;});
  const rainfall400=rain400(G,Z);
  const ambient340=addAmbientLife342(G,Z);
 
@@ -1080,11 +1088,13 @@ for(const s of [-1,1]){
  // Full garden/waterfall visibility; native frustum handles dynamic objects.
 
  sky.position.copy(camera.position);
+ impostors530?.update(camera,time,state.weather);
  };
  tick.clusterStats=lod270;
  tick.cacheRoot=G;tick.cacheSky=sky;
  tick.cacheRevision=()=>cacheRev290;
  tick.useCompressedClouds=async(loader)=>{
+  if(await cloudsReady530)return true;
   const compressed=await loader.loadAsync('./assets/world/clouds.ktx2');
   compressed.wrapS=compressed.wrapT=T.RepeatWrapping;
   compressed.colorSpace=T.NoColorSpace;
@@ -1108,7 +1118,7 @@ for(const s of [-1,1]){
   prepareFloor480(floor,renderer);
 
  tick.world410=world410;
- tick.cloudReady450=cloudReady450;
- tick.forestReady520=forestReady520;
+ tick.cloudReady450=Promise.all([cloudReady450,cloudsReady530]).then(r=>r.some(Boolean));
+ tick.forestReady520=forestReady530;
  return tick;
 }
