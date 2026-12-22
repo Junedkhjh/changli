@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+const files=['environment-v240.js','main-v210.js','index.html'];
+let [e,m,h]=files.map(f=>fs.readFileSync(f,'utf8'));
+const patch=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Source mismatch: '+a);return s.replace(a,()=>b);};
+e=patch(e,"import * as T from 'three';",`import * as T from 'three';\nimport {loadOceanModel510} from './ocean-model-v510.mjs?v=510';`);
+e=patch(e,' if(lake470){',` let ocean510=null,closed510=false;\n let ready510=Promise.resolve(true);\n if(lake470){`);
+e=patch(e,'   const vertex500=oceanVertex500(waterMat.vertexShader);',`   const originalVertex510=waterMat.vertexShader;\n   const vertex500=oceanVertex500(originalVertex510);`);
+e=patch(e,'   ocean.renderOrder=100;',`   ocean.renderOrder=100;\n   if(new URLSearchParams(location.search).get('water')!=='500'){\n    ready510=loadOceanModel510(T,ocean,waterMat,originalVertex510,fragment500).then(o=>{if(closed510){o.dispose();return false;}ocean510=o;return true;}).catch(err=>{console.error('Original ocean unavailable; V5.0 fallback',err);return false;});\n   }`);
+e=patch(e,'  lake470?.update(t,w);','  lake470?.update(t,w);\n  ocean510?.update(t);');
+e=patch(e,'   lake470?.ready??Promise.resolve(true);','   Promise.all([lake470?.ready??Promise.resolve(true),ready510]).then(r=>r.every(Boolean));');
+e=patch(e,' tick.disposeLake470=()=>lake470?.dispose();',' tick.disposeLake470=()=>{closed510=true;lake470?.dispose();ocean510?.dispose();};');
+m=patch(m,'./environment-v240.js?v=500','./environment-v240.js?v=510');h=patch(h,'main-v210.js?v=500','main-v210.js?v=510');
+[e,m,h].forEach((s,i)=>fs.writeFileSync(files[i],s));console.log('PASS: Original ocean model integration');

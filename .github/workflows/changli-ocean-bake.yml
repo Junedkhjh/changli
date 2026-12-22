@@ -1,0 +1,38 @@
+name: Bake original Changli ocean
+on:
+  push:
+    branches: [water-model-v510]
+    paths: ['water-source/**', '.github/workflows/changli-ocean-bake.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+      - name: Evaluate original Blender mesh and animation
+        run: |
+          blender -b water-source/original.blend -t 4 --python-exit-code 1 --python water-source/bake.py
+          test -s assets/ocean510/model.json
+          cat assets/ocean510/model.json
+          node --check ocean-model-v510.mjs
+          node --input-type=module --check < environment-v240.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-ocean-v510
+          path: assets/ocean510/
+          if-no-files-found: error
+      - name: Commit verified bake to isolated branch
+        if: github.ref == 'refs/heads/water-model-v510'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/ocean510
+          git diff --cached --quiet || git commit -m 'Bake evaluated original Blender ocean geometry and animation'
+          git push origin HEAD:water-model-v510

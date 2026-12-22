@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {loadOceanModel510} from './ocean-model-v510.mjs?v=510';
 import {oceanGeometry500,oceanVertex500,oceanFragment500} from './ocean-v500.mjs?v=500';
  import {prepareFloor480}
  from './floor-v480.mjs?v=480';
@@ -885,6 +886,8 @@ for(const s of [-1,1]){
    natureGroup400.userData.shore
   );
 
+ let ocean510=null,closed510=false;
+ let ready510=Promise.resolve(true);
  if(lake470){
 
   Object.assign(
@@ -898,7 +901,8 @@ for(const s of [-1,1]){
   ocean.name='SWZ Interactive Lake V4.7';
   if(new URLSearchParams(location.search).get('water')!=='470'){
    const geometry500=oceanGeometry500(T);
-   const vertex500=oceanVertex500(waterMat.vertexShader);
+   const originalVertex510=waterMat.vertexShader;
+   const vertex500=oceanVertex500(originalVertex510);
    const fragment500=oceanFragment500(waterMat.fragmentShader);
    ocean.geometry.dispose();ocean.geometry=geometry500;
    waterMat.vertexShader=vertex500;
@@ -906,6 +910,9 @@ for(const s of [-1,1]){
    waterMat.needsUpdate=true;
    ocean.name='SWZ Ocean V5.0';
    ocean.renderOrder=100;
+   if(new URLSearchParams(location.search).get('water')!=='500'){
+    ready510=loadOceanModel510(T,ocean,waterMat,originalVertex510,fragment500).then(o=>{if(closed510){o.dispose();return false;}ocean510=o;return true;}).catch(err=>{console.error('Original ocean unavailable; V5.0 fallback',err);return false;});
+   }
   }
  }
  const world410=buildWorld410(
@@ -1057,6 +1064,7 @@ for(const s of [-1,1]){
   );
 
   lake470?.update(t,w);
+  ocean510?.update(t);
  wind400.update(t,w,weatherTier400);
   rainfall400.update(t,w,weatherTier400);
  };
@@ -1086,12 +1094,12 @@ for(const s of [-1,1]){
 
  if(highGraphics460)enhanceStatic460(G);
  tick.lakeReady470=
-   lake470?.ready??Promise.resolve(true);
+   Promise.all([lake470?.ready??Promise.resolve(true),ready510]).then(r=>r.every(Boolean));
 
  tick.bindLake470=(canvas,camera,allowed)=>
   lake470?.bind(canvas,camera,allowed);
 
- tick.disposeLake470=()=>lake470?.dispose();
+ tick.disposeLake470=()=>{closed510=true;lake470?.dispose();ocean510?.dispose();};
 
  tick.prepareFloor480=renderer=>
   prepareFloor480(floor,renderer);
